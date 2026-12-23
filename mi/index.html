@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mis francos · Línea 202</title>
 <meta name="theme-color" content="#2f5bd3">
-<link rel="manifest" href="/mi/manifest.webmanifest">
-<link rel="icon" href="/mi/icon-192.png">
-<link rel="apple-touch-icon" href="/mi/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
 <style>
@@ -168,7 +168,7 @@ $('mSig').onclick=()=>{if(idx>0){idx--;sel=null;mostrarMi()}};
 $('cal').onclick=e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=+b.dataset.d;mostrarMi()};
 const g=leer();if(g){$('uNom').value=g.nom;entrar(g.nom,g.leg,true)}
 document.addEventListener('visibilitychange',()=>{const g=leer();if(!document.hidden&&g&&!$('vMi').hidden)pedir(g.nom,g.leg).then(r=>{if(r&&!r.error){const mk=datos[idx]?.mes;datos=r.meses||[];const i=datos.findIndex(m=>m.mes===mk);idx=i<0?0:i;mostrarMi()}}).catch(()=>{})});
-if('serviceWorker'in navigator)navigator.serviceWorker.register('/mi/sw.js',{scope:'/mi/'}).catch(()=>{});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>{});
 }
 </script>
 </body>

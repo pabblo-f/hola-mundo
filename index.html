@@ -985,7 +985,7 @@ function sucio(k){edit[k]=Date.now()}
 const ocupado=k=>pend[k]||Date.now()-(edit[k]||0)<3000;
 function deb(k,f){pend[k]=1;sucio(k);const my=seq[k]=(seq[k]||0)+1;clearTimeout(tm[k]);tm[k]=setTimeout(async()=>{try{await f()}catch(e){estado('No se pudo guardar. Revisá la conexión.',1)}if(seq[k]===my){pend[k]=0;sucio(k)}},500)}
 /* ---------- vistas para el celular (controles y gasolero) ---------- */
-const WEB='https://francos-linea-202.vercel.app',MI_LINK=(/(vercel|netlify)\.app$/.test(location.hostname)?location.origin:WEB)+'/mi/';
+const WEB='https://pabblo-f.github.io/hola-mundo/',MI_LINK=new URL('mi/',/(github\.io|vercel\.app|netlify\.app)$/.test(location.hostname)?location.href.split(/[?#]/)[0]:WEB).href;
 const normNom=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(Boolean).sort().join(' ');
 function personasAcceso(){const out=[],vis=new Set();for(const g of puestos()){for(const c of activos().filter(c=>c.tur===g.id))if(!vis.has(c.leg)){vis.add(c.leg);out.push({c,rol:'Titular · '+g.nom})}
   for(const[l,r]of[[g.fq,'Franquero · '+g.nom],...(g.res||[]).map(x=>[x,'Reserva · '+g.nom])]){const c=ch[l];if(c&&c.act!==false&&!vis.has(l)){vis.add(l);out.push({c,rol:r})}else if(c&&vis.has(l)){const o=out.find(x=>x.c.leg===l);if(o&&!o.rol.includes(r))o.rol+=' / '+r}}}return out}
@@ -1002,7 +1002,7 @@ function vistaRRHH(a,R){const fs=ferSet(),n=dim(),A=activos();
 function construirVistas(){const fs=ferSet(),n=dim(),R=calc();return personasAcceso().map(({c,rol})=>({leg:c.leg,nom:c.nom,norm:normNom(c.nom),data:{nom:c.nom,leg:c.leg,rol,mes:key(),dias:Array.from({length:n},(_,i)=>{const d=i+1,[t,x]=textoDia(c,d);return[d,t,x,tipo(d,fs)==='fer'?ferNom(ymd(d)):0]})}})).concat((cfg.accExtra||[]).filter(a=>a.leg&&a.nom&&!personasAcceso().some(x=>x.c.leg===a.leg)).map(a=>vistaRRHH(a,R)))}
 let tmPub=0,ultPub='';window.__francos={construirVistas,normNom};
 function publicarLuego(){if(!sb)return;clearTimeout(tmPub);tmPub=setTimeout(publicarVistas,2500)}
-async function publicarVistas(manual){if(!sb){if(manual)toast('Esto funciona desde la app web (francos-linea-202.vercel.app).');return}
+async function publicarVistas(manual){if(!sb){if(manual)toast('Esto funciona desde la app web (pabblo-f.github.io/hola-mundo).');return}
  if(!Object.keys(ch).length||!cfg.grupos)return;const it=construirVistas();if(!it.length){if(manual)toast('No hay nadie en controles ni gasolero');return}const{error}=await sb.rpc('publicar_vistas',{p_mes:key(),p_items:it});
  if(error){$('accEst')&&($('accEst').textContent='No se pudo actualizar: '+error.message);if(manual)toast('No se pudo actualizar los celulares');return}
  const t=new Date();ultPub=`${pad(t.getHours())}:${pad(t.getMinutes())}`;if($('accEst'))$('accEst').textContent=`Celulares actualizados a las ${ultPub} (${MESES[M-1]}).`;if(manual)toast(`Listo: ${it.length} personas actualizadas.`)}
@@ -1010,7 +1010,7 @@ function renderAcc(){$('accLink').textContent=MI_LINK;const L=personasAcceso();
  $('tAcc').innerHTML='<thead><tr><th>Persona</th><th>Rol</th><th>Usuario</th><th>Contraseña</th><th></th></tr></thead><tbody>'+L.map(({c,rol})=>`<tr><td>${esc(c.leg)}</td><td>${esc(rol)}</td><td>${esc(c.nom)}${c.nom.trim().split(/\s+/).length<2?' <span class="pill r">falta el nombre completo</span>':''}</td><td>${esc(c.leg)}</td><td><button class="x" data-acc="${esc(c.leg)}">Copiar mensaje</button></td></tr>`).join('')+'</tbody>';
 const X=(cfg.accExtra||[]);
  $('tAcc').querySelector('tbody').insertAdjacentHTML('beforeend',X.map((a,i)=>`<tr><td>${esc(a.leg)}</td><td>Recursos Humanos (ve los titulares de controles y gasolero)</td><td>${esc(a.nom)}</td><td>${esc(a.leg)}</td><td><button class="x" data-accx="${i}">Copiar mensaje</button><button class="x" data-accdel="${i}">Quitar</button></td></tr>`).join('')+`<tr><td colspan="5"><div class="fl"><input id="axNom" placeholder="Nombre completo" aria-label="Nombre completo del acceso RRHH" style="flex:1 1 200px"><input id="axLeg" placeholder="Legajo" inputmode="numeric" aria-label="Legajo" style="width:110px"><button id="axAdd">Agregar acceso de RRHH</button></div></td></tr>`);
- if(!sb)$('accEst').textContent='Las vistas del celular se actualizan desde la app web (francos-linea-202.vercel.app).';else if(ultPub)$('accEst').textContent=`Celulares actualizados a las ${ultPub}.`}
+ if(!sb)$('accEst').textContent='Las vistas del celular se actualizan desde la app web (pabblo-f.github.io/hola-mundo).';else if(ultPub)$('accEst').textContent=`Celulares actualizados a las ${ultPub}.`}
 function saveMes(){publicarLuego();if(!db)return locSave();const k=key(),data=clone(mes);estado('Guardando…');deb('mes',async()=>{await db.doc('meses/'+k).set(data);estado('Guardado')})}
 function saveCfg(){publicarLuego();if(!db)return locSave();const data=clone(cfg);deb('cfg',async()=>{await db.doc('config/main').set(data);estado('Guardado')})}
 async function saveCh(c){publicarLuego();if(!db)return locSave();try{await db.doc('choferes/'+c.leg).set(clone(c));estado('Guardado')}catch(e){estado('No se pudo guardar a '+c.nom,1)}}
@@ -1131,7 +1131,7 @@ function renderImp(R){const P=pdEstado(),n=dim(),fs=ferSet();
  const op=(id,sel)=>{const e=$(id),v=e.value||sel;e.innerHTML=Array.from({length:n},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');e.value=Math.min(+v,n)};op('pdDes','1');op('pdHas',String(n));
  $('pdGr').innerHTML=gruposImp().map(g=>`<label><input type="checkbox" data-pg="${esc(g.id)}" ${P.gr.has(g.id)?'checked':''}>${esc(g.nom)} (${activos().filter(c=>c.tur===g.id).length})</label>`).join('');
  const dias=[...P.dias].sort((a,b)=>a-b);$('pdInfo').textContent=`${dias.length} ${dias.length===1?'día elegido':'días elegidos'}: ${rangoTxt(dias)}.`;
- $('pdNota').textContent=window.claude?'Dentro de Claude no se puede abrir la ventana de impresión: usá "Descargar PDF" y lo imprimís desde el archivo, o abrí la app web (francos-linea-202.vercel.app).':dias.length>16?'Con muchos días la letra sale chica: para que se lea mejor, imprimí de a una o dos semanas.':'';
+ $('pdNota').textContent=window.claude?'Dentro de Claude no se puede abrir la ventana de impresión: usá "Descargar PDF" y lo imprimís desde el archivo, o abrí la app web (pabblo-f.github.io/hola-mundo).':dias.length>16?'Con muchos días la letra sale chica: para que se lea mejor, imprimí de a una o dos semanas.':'';
  $('pdImp').hidden=!!window.claude;
  $('prtPrev').innerHTML=htmlImp(R)}
 function libPDF(){const ld=src=>new Promise((ok,ko)=>{const x=document.createElement('script');x.src=src;x.onload=ok;x.onerror=ko;document.head.append(x)});
