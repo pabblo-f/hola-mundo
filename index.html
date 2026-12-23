@@ -168,7 +168,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-nu
 .g td.tq{background:repeating-linear-gradient(135deg,transparent 0 5px,light-dark(#eceff5,#1d2639) 5px 7px)}
 .g .fe{background:light-dark(#ffe1d4,#3d2216);color:light-dark(#b9400f,#ffab85);font-size:9px}
 .g .dg{background:light-dark(#ffd9e8,#3d1426);color:light-dark(#a3124f,#ff8fbf);font-size:9px}
-.rol{font-size:10px;font-weight:800}.rGM{background:light-dark(#fff0c2,#3a3110);color:light-dark(#7a5a00,#ffd666)}.rGT{background:light-dark(#ffe0c2,#3a2410);color:light-dark(#8a4300,#ffb070)}.rAOA{background:light-dark(#e6e0ff,#262046);color:light-dark(#4b2fb0,#b9a8ff);font-size:9px}.rRF{background:light-dark(#dff5d6,#1b3314);color:light-dark(#2d6a14,#9be07a)}
+.rol{font-size:10px;font-weight:800}.rGM{background:light-dark(#fff0c2,#3a3110);color:light-dark(#7a5a00,#ffd666)}.rGT{background:light-dark(#ffe0c2,#3a2410);color:light-dark(#8a4300,#ffb070)}.nv.nSUS{background:light-dark(#ffd6d6,#3d1616);color:light-dark(#a11,#ff9a9a)}.rAOA{background:light-dark(#e6e0ff,#262046);color:light-dark(#4b2fb0,#b9a8ff);font-size:9px}.rRF{background:light-dark(#dff5d6,#1b3314);color:light-dark(#2d6a14,#9be07a)}
 .g .nm em.dgx{color:light-dark(#a3124f,#ff8fbf)}.g .nm em.dgx.bad{color:var(--red)}
 .g td.kc{font-size:10px;font-weight:600;color:light-dark(#6b3fc0,#c7a8ff)}
 .g td.kc.fal{background:light-dark(#fff0d6,#3a2a10);color:var(--org);font-size:13px}
@@ -227,6 +227,13 @@ table.comp tr.kv td:last-child{color:var(--ok);font-weight:600}table.comp tr.ka 
    <button aria-pressed="false" data-b="E">Enfermo</button>
    <button aria-pressed="false" data-b="A">Permiso</button>
    <button aria-pressed="false" data-b="AU">Ausente</button>
+   <button aria-pressed="false" data-b="LF" title="Licencia por fallecimiento">Lic. fallecimiento</button>
+   <button aria-pressed="false" data-b="LM" title="Licencia por matrimonio">Lic. matrimonio</button>
+   <button aria-pressed="false" data-b="LN" title="Licencia por nacimiento">Lic. nacimiento</button>
+   <button aria-pressed="false" data-b="LSG" title="Licencia sin goce de haberes">Lic. sin goce</button>
+   <button aria-pressed="false" data-b="PG" title="Permiso gremial">Permiso gremial</button>
+   <button aria-pressed="false" data-b="SUS" title="Suspendido">Suspendido</button>
+   <button aria-pressed="false" data-b="LG" title="Levanta gremio">Levanta gremio</button>
    <button aria-pressed="false" data-b="K214"><span class="sw" style="background:light-dark(#d4f1f1,#123333)"></span>Curso 214</button>
    <button aria-pressed="false" data-b="KUTA">Curso UTA</button>
    <button aria-pressed="false" data-b="DG"><span class="sw" style="background:light-dark(#ffd9e8,#3d1426)"></span>Delegado</button>
@@ -238,7 +245,7 @@ table.comp tr.kv td:last-child{color:var(--ok);font-weight:600}table.comp tr.ka 
   </div>
  </div>
  <div class="gw"><table class="g" id="grid"></table></div>
- <p class="nota"><span class="sw" style="background:var(--fx)"></span>Franco fijo (con borde: puesto a mano) · <span class="sw" style="background:var(--y)"></span>Franco de la app · <span class="sw" style="background:var(--y);box-shadow:inset 0 0 0 2px #101418"></span>Franco a mano · <span class="sw" style="background:light-dark(#c9f0d8,#17402a)"></span><b>P</b> franco pedido · <b>FT</b> trabajó su franco (100 %) · <b>CTL/GAS</b> cubre control o gasolero ese día (no maneja) · <b>214/UTA</b> curso · <b>DEL</b> día de delegado · <b>FER</b> franco feriado (automático desde 8 años de antigüedad, o a mano; no cuenta dentro de los 6) · <b>V/LO/E/A/AU</b> novedades. Arrastrá para marcar varios días. <b>Saldo</b>: en rojo, cuántos conductores faltan ese día (se cubren con extras). Columna <b>Fco</b>: <span class="fco fo-ok">verde</span> tiene sus 6 · <span class="fco fo-falta">amarillo</span> le faltan · <span class="fco fo-mas">rojo</span> se pasa de 6 · <span class="fco fo-fij">gris</span> franco fijo con menos de 6 (los que falten se dan o se pagan, a tu criterio; cuando llega a 6 pasa a verde con ✓). Con el teclado: flechas para moverte y <b>barra espaciadora</b> para marcar la celda (también marca la celda donde está el mouse).</p>
+ <p class="nota"><span class="sw" style="background:var(--fx)"></span>Franco fijo (con borde: puesto a mano) · <span class="sw" style="background:var(--y)"></span>Franco de la app · <span class="sw" style="background:var(--y);box-shadow:inset 0 0 0 2px #101418"></span>Franco a mano · <span class="sw" style="background:light-dark(#c9f0d8,#17402a)"></span><b>P</b> franco pedido · <b>FT</b> trabajó su franco (100 %) · <b>CTL/GAS</b> cubre control o gasolero ese día (no maneja) · <b>214/UTA</b> curso · <b>DEL</b> día de delegado · <b>FER</b> franco feriado (automático desde 8 años de antigüedad, o a mano; no cuenta dentro de los 6) · <b>V/LO/E/A/AU</b> novedades · <b>LF/LM/LN</b> licencia por fallecimiento, matrimonio, nacimiento · <b>LSG</b> licencia sin goce · <b>PG</b> permiso gremial · <b>SUS</b> suspendido · <b>LG</b> levanta gremio. Arrastrá para marcar varios días. <b>Saldo</b>: en rojo, cuántos conductores faltan ese día (se cubren con extras). Columna <b>Fco</b>: <span class="fco fo-ok">verde</span> tiene sus 6 · <span class="fco fo-falta">amarillo</span> le faltan · <span class="fco fo-mas">rojo</span> se pasa de 6 · <span class="fco fo-fij">gris</span> franco fijo con menos de 6 (los que falten se dan o se pagan, a tu criterio; cuando llega a 6 pasa a verde con ✓). Con el teclado: flechas para moverte y <b>barra espaciadora</b> para marcar la celda (también marca la celda donde está el mouse).</p>
 </section>
 
 <style>
@@ -303,6 +310,13 @@ table.comp tr.kv td:last-child{color:var(--ok);font-weight:600}table.comp tr.ka 
    <button aria-pressed="false" data-b="V">Vacaciones</button>
    <button aria-pressed="false" data-b="E">Enfermo</button>
    <button aria-pressed="false" data-b="A">Permiso</button>
+   <button aria-pressed="false" data-b="LF" title="Licencia por fallecimiento">Lic. fallecimiento</button>
+   <button aria-pressed="false" data-b="LM" title="Licencia por matrimonio">Lic. matrimonio</button>
+   <button aria-pressed="false" data-b="LN" title="Licencia por nacimiento">Lic. nacimiento</button>
+   <button aria-pressed="false" data-b="LSG" title="Licencia sin goce de haberes">Lic. sin goce</button>
+   <button aria-pressed="false" data-b="PG" title="Permiso gremial">Permiso gremial</button>
+   <button aria-pressed="false" data-b="SUS" title="Suspendido">Suspendido</button>
+   <button aria-pressed="false" data-b="LG" title="Levanta gremio">Levanta gremio</button>
    <span id="pBr" class="chips"></span>
    <button aria-pressed="false" data-b="X">Borrar</button>
  </div></div>
@@ -519,7 +533,7 @@ const DEF={fpm:6,comp:false,fds:true,seg:6,mesIni:'',aprob:'',deleg:['3128','314
  fer:[],ferOff:[],feAnios:8,accExtra:[{leg:'3348',nom:'ROLON JONATAN ARON',tipo:'rrhh'}]};
 const FIJOS={'':'Sin fijo',D:'Domingo',S:'Sábado','1':'Días 1-6-11-16-21-26','5':'Días 5-10-15-20-25-30',w1:'Lunes',w2:'Martes',w3:'Miércoles',w4:'Jueves',w5:'Viernes'};
 const FCORTO={'':'',D:'Dom',S:'Sáb','1':'1-6','5':'5-10',w1:'Lun',w2:'Mar',w3:'Mié',w4:'Jue',w5:'Vie'};
-const NOV={V:'Vacaciones',LO:'Licencia',E:'Enfermo',A:'Permiso',AU:'Ausente'};
+const NOV={V:'Vacaciones',LO:'Licencia',E:'Enfermo',A:'Permiso',AU:'Ausente',LF:'Licencia por fallecimiento',LM:'Licencia por matrimonio',LN:'Licencia por nacimiento',LSG:'Licencia sin goce de haberes',PG:'Permiso gremial',SUS:'Suspendido',LG:'Levanta gremio'};const NOV2=['LF','LM','LN','LSG','PG','SUS','LG'];
 const AUS=new Set(Object.keys(NOV));
 const CURSO={'214':'Curso Línea 214 (8 a 16 h)',UTA:'Curso UTA'};
 const DL=['D','L','M','M','J','V','S'],DLL=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
@@ -785,7 +799,7 @@ function celda(c,d,fs){const v=cod(c,d),tp=tipo(d,fs);let cl='',tx='',ti='';
  else if(v==='FP'){cl='fp';tx='P';ti='Pedido: '+((mes.ped||[]).find(p=>p.leg===c.leg&&+p.d===d)?.mot||'')}
  else if(v==='TF'){cl='tf';tx='FT';ti='Trabajó su franco'}
  else if(v==='T'&&fijoDia(c,d)){cl='tq';tx='';ti='Franco fijo quitado: ese día trabaja'}
- else if(AUS.has(v)){cl='nv';tx=v;ti=NOV[v]}
+ else if(AUS.has(v)){cl='nv n'+v;tx=v;ti=NOV[v]}
  else if(esCob(v)){const g=grp(v.slice(1));cl='cb';tx=g?.sig||'PST';ti='Cubre '+(g?.nom||'')}
  else if(v==='FE'){cl='fe';tx='FER';ti=(mes.asig[c.leg]?.[d]==='FE'?'Franco feriado puesto a mano':`Franco feriado automático: ${ferNom(ymd(d))} (${cfg.feAnios??8} años o más)`)}
  else if(v==='DG'){cl='dg';tx='DEL';ti='Delegado (actividad gremial)'}
@@ -958,18 +972,19 @@ async function renderEq(){
  const gs=cfg.grupos.filter(g=>activos().some(c=>c.tur===g.id));if(eqG&&!gs.some(g=>g.id===eqG))eqG='';
  $('eqG').innerHTML='<option value="">Todos los sectores</option>'+gs.map(g=>`<option value="${esc(g.id)}" ${g.id===eqG?'selected':''}>${esc(g.nom)}</option>`).join('');
  let lista=[[Y,M]];if(eqMode==='anio'){await loadMeses();if(view!=='eq')return;lista=[];for(let m=1;m<=12;m++){const k=`${Y}-${pad(m)}`;if(allMes[k]||m===M)lista.push([Y,m])}}
- const T={};for(const c of activos())T[c.leg]={c,dom:0,sab:0,fer:0,fds:0,fr:0,fp:0,tf:0,cub:0,cur:0,dg:0,fe:0,V:0,LO:0,E:0,A:0,AU:0,hx:0};
+ const T={};for(const c of activos()){T[c.leg]={c,dom:0,sab:0,fer:0,fds:0,fr:0,fp:0,tf:0,cub:0,cur:0,dg:0,fe:0,V:0,LO:0,E:0,A:0,AU:0,hx:0,OTR:0};for(const k of NOV2)T[c.leg][k]=0}
  for(const[y,m]of lista){const md=y===Y&&m===M?mes:allMes[`${y}-${pad(m)}`]||{};const R=stats(y,m,md);
   for(const l in T){const k=R.cond[l];if(!k)continue;const t=T[l];for(const f of['dom','sab','fer','fds','fr','fp','tf','cub','cur','dg','fe'])t[f]+=k[f];for(const nv in k.nov)t[nv]+=k.nov[nv];t.hx+=+(md.hx?.[l]||0)}}
- let rows=Object.values(T).filter(t=>!eqG||t.c.tur===eqG);
+ for(const t of Object.values(T))t.OTR=NOV2.reduce((a,k)=>a+(t[k]||0),0);
+  let rows=Object.values(T).filter(t=>!eqG||t.c.tur===eqG);
  const avg={};for(const g of gs){const r=rows.filter(t=>t.c.tur===g.id&&!t.c.fijo);avg[g.id]=r.length?r.reduce((a,t)=>a+t.fds,0)/r.length:0}
  const s=eqSort;rows.sort((a,b)=>s==='nom'?a.c.nom.localeCompare(b.c.nom):s==='fds'?(a.fds-b.fds)||ordC(a.c,b.c):(b[s]-a[s])||ordC(a.c,b.c));
  $('eqInfo').textContent=eqMode==='anio'?`Acumulado de ${Y}: ${lista.length} ${lista.length===1?'mes cargado':'meses cargados'}.`:`${MESES[M-1]} ${Y}.`;
- const H=[['nom','Persona'],['dom','Dom'],['sab','Sáb'],['fer','Fer'],['fds','FDS'],['fr','Francos'],['fp','Pedidos'],['tf','Francos trab.'],['hx','Horas extra'],['cub','Cubrió puesto'],['cur','Cursos'],['dg','Delegado'],['fe','Fco. feriado'],['E','Enfermo'],['A','Permiso'],['AU','Ausente'],['LO','Licencia'],['V','Vacac.']];
+ const H=[['nom','Persona'],['dom','Dom'],['sab','Sáb'],['fer','Fer'],['fds','FDS'],['fr','Francos'],['fp','Pedidos'],['tf','Francos trab.'],['hx','Horas extra'],['cub','Cubrió puesto'],['cur','Cursos'],['dg','Delegado'],['fe','Fco. feriado'],['E','Enfermo'],['A','Permiso'],['AU','Ausente'],['LO','Licencia'],['OTR','Otras nov.'],['V','Vacac.']];
  $('tEq').innerHTML='<tr>'+H.map(([k,l])=>`<th data-s="${k}" class="${k==='nom'?'':'n'}">${l}${s===k?(s==='fds'?' ↑':' ↓'):''}</th>`).join('')+'</tr>'+rows.map(t=>{const low=!t.c.fijo&&avg[t.c.tur]-t.fds>=2;
   return`<tr><td><span class="lbl">${esc(t.c.leg)}</span> ${esc(t.c.nom)} <span class="lbl">${esc(grp(t.c.tur)?.cor||'')}${t.c.fijo?' · fijo '+FCORTO[t.c.fijo]:''}</span></td>`+H.slice(1).map(([k])=>{
    if(k==='hx'&&eqMode==='mes')return`<td class="n"><input type="number" min="0" step="0.5" data-hx="${esc(t.c.leg)}" value="${esc(mes.hx?.[t.c.leg]??'')}" aria-label="Horas extra" style="width:70px"></td>`;
-   const v=t[k];return`<td class="n ${k==='fds'&&low?'org':''} ${k==='AU'&&v?'bad':''}">${v||'·'}</td>`}).join('')+'</tr>'}).join('');
+   const v=t[k];return`<td class="n ${k==='fds'&&low?'org':''} ${(k==='AU'||(k==='OTR'&&t.SUS))&&v?'bad':''}" ${k==='OTR'&&v?`title="${esc(NOV2.filter(x=>t[x]).map(x=>NOV[x]+': '+t[x]).join(' · '))}"`:''}>${v||'·'}</td>`}).join('')+'</tr>'}).join('');
  renderEq.rows=rows}
 
 function renderReg(){$('rFpm').value=cfg.fpm;$('rComp').checked=!!cfg.comp;$('rFds').checked=cfg.fds!==false;$('rSeg').value=cfg.seg;$('rFe').value=cfg.feAnios??8;$('rFeOn').checked=cfg.feOn!==false;$('rFe').disabled=cfg.feOn===false;
@@ -1180,8 +1195,8 @@ async function exportar(){
  rows.push(['Referencias: F franco · FP franco pedido · FT trabajó su franco (100 %) · CTL/GAS cubre control o gasolero · C214/UTA curso · DEL delegado · V vacaciones · LO licencia · E enfermo · A permiso · AU ausente · 1 trabaja']);
  const ws=X.utils.aoa_to_sheet(rows);ws['!cols']=[{wch:7},{wch:32},{wch:7},{wch:6},...Array(n).fill({wch:5})];
  const ext=[['Día','Turno','Conductores que faltan']];for(const g of gConMiembros())R.dias[g.id].forEach((o,d)=>{if(o&&o.sal<0)ext.push([diaTxt(d),g.nom,-o.sal])});
- const nov=[['Leg','Nombre','Sector','Francos','Pedidos','FDS','Francos trabajados','Horas extra','Cubrió puesto','Cursos','Delegado','Enfermo','Permiso','Ausente','Licencia','Vacaciones']];
- for(const c of activos()){const k=R.cond[c.leg];nov.push([+c.leg||c.leg,c.nom,grp(c.tur)?.cor||'',k.fr,k.fp,k.fds,k.tf,+(mes.hx?.[c.leg]||0),k.cub,k.cur,k.dg,k.nov.E||0,k.nov.A||0,k.nov.AU||0,k.nov.LO||0,k.nov.V||0])}
+ const nov=[['Leg','Nombre','Sector','Francos','Pedidos','FDS','Francos trabajados','Horas extra','Cubrió puesto','Cursos','Delegado','Enfermo','Permiso','Ausente','Licencia','Vacaciones',...NOV2.map(k=>NOV[k])]];
+ for(const c of activos()){const k=R.cond[c.leg];nov.push([+c.leg||c.leg,c.nom,grp(c.tur)?.cor||'',k.fr,k.fp,k.fds,k.tf,+(mes.hx?.[c.leg]||0),k.cub,k.cur,k.dg,k.nov.E||0,k.nov.A||0,k.nov.AU||0,k.nov.LO||0,k.nov.V||0,...NOV2.map(x=>k.nov[x]||0)])}
  const ped=[['Día','Legajo','Conductor','Motivo']];for(const p of mes.ped||[])ped.push([+p.d,p.leg,ch[p.leg]?.nom||'',p.mot||'']);
  const cb=[['Fecha','Tipo','Persona','Día','Compañero','Día compañero / nuevo','Pidió','Motivo','Estado','Aprobó','Fecha aprobación']];
  for(const c of mes.cambios||[])cb.push([c.f,c.tipo==='mover'?'Mover':'Intercambio',ch[c.a]?.nom||c.a,c.da,c.b?ch[c.b]?.nom||c.b:'',c.tipo==='mover'?c.na:c.db,c.pid==='a'?'Persona':c.pid==='b'?'Compañero':'Encargado',c.mot||'',{p:'Pendiente',a:'Aprobado',r:'Rechazado'}[c.est],c.apr||'',c.fa||'']);
@@ -1189,8 +1204,8 @@ async function exportar(){
  bajar(X,wb,`Francos Linea 202 ${MESES[M-1]} ${Y}.xlsx`)}
 async function exportarEq(){
  let X;try{X=await libXLSX()}catch(e){return toast('No se pudo cargar el generador de Excel')}
- const rows=[['Leg','Nombre','Sector','Dom','Sáb','Fer','FDS','Francos','Pedidos','Francos trabajados','Horas extra','Cubrió puesto','Cursos','Delegado','Enfermo','Permiso','Ausente','Licencia','Vacaciones']];
- for(const t of renderEq.rows||[])rows.push([+t.c.leg||t.c.leg,t.c.nom,grp(t.c.tur)?.cor||'',t.dom,t.sab,t.fer,t.fds,t.fr,t.fp,t.tf,t.hx,t.cub,t.cur,t.dg,t.E,t.A,t.AU,t.LO,t.V]);
+ const rows=[['Leg','Nombre','Sector','Dom','Sáb','Fer','FDS','Francos','Pedidos','Francos trabajados','Horas extra','Cubrió puesto','Cursos','Delegado','Enfermo','Permiso','Ausente','Licencia','Vacaciones',...NOV2.map(k=>NOV[k])]];
+ for(const t of renderEq.rows||[])rows.push([+t.c.leg||t.c.leg,t.c.nom,grp(t.c.tur)?.cor||'',t.dom,t.sab,t.fer,t.fds,t.fr,t.fp,t.tf,t.hx,t.cub,t.cur,t.dg,t.E,t.A,t.AU,t.LO,t.V,...NOV2.map(x=>t[x]||0)]);
  const wb=X.utils.book_new();X.utils.book_append_sheet(wb,X.utils.aoa_to_sheet(rows),'Equidad');
  bajar(X,wb,eqMode==='anio'?`Equidad y novedades ${Y}.xlsx`:`Equidad y novedades ${MESES[M-1]} ${Y}.xlsx`)}
 async function exportarCur(){
@@ -1253,7 +1268,7 @@ $('mPrev').onclick=()=>irMes(-1);$('mNext').onclick=()=>irMes(1);
 $('bUndo').onclick=undo;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
 $('bDist').onclick=async()=>{if(await confirmar('Distribuir francos',`Se recalculan los francos automáticos de ${MESES[M-1]} ${Y}. Los fijos, los puestos a mano, los pedidos, los cambios aprobados, los cursos, los días de delegado y las novedades se mantienen. Los rotativos reciben sus 6 francos aunque falten conductores; esos días quedan marcados para cubrir con extras.`))distribuir()};
 $('bSalir').onclick=async()=>{if(sb){await sb.auth.signOut();location.reload()}};
-const LIMP=[['F','Francos que puso la app',1],['FM','Francos puestos a mano',1],['FP','Francos pedidos (y su registro)',0],['FIJ','Francos fijos de este mes (quedan como días trabajados)',0],['TF','Marcas de "trabajó franco"',0],['NOV','Novedades marcadas a mano (vacaciones, licencia, enfermo, permiso, ausente)',0],['COV','Coberturas de controles y gasolero',0],['DG','Días de delegado',0],['FE','Francos feriado puestos a mano',0],['ROL','Guardias y refuerzo facultad',0],['AOA','Afectado a otra área',0],['CUR','Cursos de este mes',0],['CAMB','Registro de cambios de franco',0]];
+const LIMP=[['F','Francos que puso la app',1],['FM','Francos puestos a mano',1],['FP','Francos pedidos (y su registro)',0],['FIJ','Francos fijos de este mes (quedan como días trabajados)',0],['TF','Marcas de "trabajó franco"',0],['NOV','Novedades marcadas a mano (vacaciones, licencias, enfermo, permisos, ausente, suspendido, levanta gremio)',0],['COV','Coberturas de controles y gasolero',0],['DG','Días de delegado',0],['FE','Francos feriado puestos a mano',0],['ROL','Guardias y refuerzo facultad',0],['AOA','Afectado a otra área',0],['CUR','Cursos de este mes',0],['CAMB','Registro de cambios de franco',0]];
 $('bLimp').onclick=()=>{$('dlB').textContent=`Elegí qué borrar de ${MESES[M-1]} ${Y}. Se puede deshacer con "Deshacer".`;
  $('dlOps').innerHTML=`<label class="fl" style="font-size:15px;font-weight:700;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:light-dark(#e8efff,#1f2a48)"><input type="checkbox" data-lk="PUE" checked style="width:20px;height:20px;min-height:0">No borrar nada de controles y gasolero (titulares, franqueros, reservas y sus coberturas)</label>`+LIMP.map(([k,l,on])=>`<label class="fl" style="font-size:15px"><input type="checkbox" data-lk="${k}" ${on?'checked':''} style="width:20px;height:20px;min-height:0">${l}</label>`).join('');const pu=$('dlOps').querySelector('[data-lk=PUE]'),cv=$('dlOps').querySelector('[data-lk=COV]'),syn=()=>{cv.disabled=pu.checked;cv.closest('label').style.opacity=pu.checked?.45:1};pu.onchange=syn;syn();$('dlgL').showModal()};
 $('dlNo').onclick=()=>$('dlgL').close();
