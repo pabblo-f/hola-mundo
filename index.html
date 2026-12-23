@@ -188,6 +188,10 @@ table.g{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-nu
 .g tr.sal td.neg{background:var(--red);color:#fff}
 .g tr.sal td.cero{color:var(--mut)}
 .g tr.sal td.pos{color:var(--ok)}
+.g td.k.segx{position:relative}.g td.k.segx::after{content:'';position:absolute;left:3px;right:3px;bottom:2px;height:3px;border-radius:2px;background:var(--red);pointer-events:none}
+.g td.k.segf{outline:2px solid var(--red);outline-offset:-2px;animation:segp 1s ease-in-out 3}@keyframes segp{50%{outline-color:transparent}}
+@media(prefers-reduced-motion:reduce){.g td.k.segf{animation:none}}
+.g td.st.segb{cursor:pointer;text-decoration:underline dotted}button.pill.segp{font:inherit;cursor:pointer;border:0;text-align:left}
 kbd.ak{font:700 10px/1 Manrope,system-ui,sans-serif;margin-left:6px;padding:2px 5px;border-radius:5px;border:1px solid var(--line);background:var(--soft);color:var(--mut);vertical-align:1px}
 #mkMenu{position:fixed;z-index:60;width:min(560px,calc(100vw - 16px));max-height:min(520px,calc(100dvh - 16px));overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px #0006;padding:10px}
 #mkMenu .mkh{font-weight:800;padding:2px 4px 8px}#mkMenu .mks{font-size:12px;color:var(--mut);padding:6px 4px 4px}
@@ -639,12 +643,13 @@ function stats(y,m,md,ini){
    const tp=tipoYM(y,m,d,fs),o=md.serv?.[g.id]?.[d];const s0=g.puesto?0:(o!==undefined&&o!==''?+o:baseServ(md,g.id,tp)),ex=g.puesto?0:extraServ(md,g.id,tp),s=s0+ex;
    const cupo=pres-s,sal=cupo-fr;R.dias[g.id][d]={s,s0,ex,pres,cupo,fr,sal,inn,out:sal_};
    if(!g.puesto){R.tot.cupo+=Math.max(0,cupo);if(sal<0){R.tot.rojo++;R.tot.ext+=-sal}}}}
- for(const c of A){const k={fr:0,ff:0,fds:0,dom:0,sab:0,fer:0,tf:0,fp:0,cub:0,cur:0,dg:0,fe:0,nov:{},mx:0,prev:ini?.[c.leg]||0};let aus=0,run=k.prev;
+ for(const c of A){const k={fr:0,ff:0,fds:0,dom:0,sab:0,fer:0,tf:0,fp:0,cub:0,cur:0,dg:0,fe:0,nov:{},mx:0,prev:ini?.[c.leg]||0,runs:[]};let aus=0,run=k.prev,rs=0;const LIM=cfg.seg||6;
   for(let d=1;d<=n;d++){const v=C(c,d),tp=tipoYM(y,m,d,fs);
    if(esF(v)||v==='TF'){k.fr++;if(v==='FF')k.ff++;if(v==='FP')k.fp++;if(v==='TF')k.tf++;else if(tp!=='hab'){k.fds++;k[tp]++}}
    if(AUS.has(v)){aus++;k.nov[v]=(k.nov[v]||0)+1}
    if(esCob(v))k.cub++;if(esCurso(v))k.cur++;if(v==='DG')k.dg++;if(v==='FE')k.fe++;
-   if(!descansa(v)){run++;k.mx=Math.max(k.mx,run)}else run=0}
+   if(!descansa(v)){if(run===0||d===1)rs=d;run++;k.mx=Math.max(k.mx,run)}else{if(run>LIM&&d>1)k.runs.push({s:rs,e:d-1,len:run,pr:rs===1?k.prev:0});run=0}}
+   if(run>LIM)k.runs.push({s:rs,e:n,len:run,pr:rs===1?k.prev:0});
   const base=Math.round(cfg.fpm*(n-aus)/n);
   k.req=c.fijo&&!cfg.comp?Math.min(base,k.fr):base;k.falt=Math.max(0,k.req-k.fr);
   R.cond[c.leg]=k;R.tot.req+=k.req;R.tot.asig+=k.fr;R.tot.falt+=k.falt;R.tot.tf+=k.tf}
@@ -706,6 +711,10 @@ function repartir(g,R,prev,cnt){
     if(!best)continue;(mes.asig[c.leg]??={})[best]='F';cap[best]--;st[c.leg].falt--;cnt.n++;if(forzar)cnt.f++;if(tipo(best,fs)!=='hab')st[c.leg].fds++;otra=true}}}
  if(!g.puesto)repararSeg(L,cap,st,n,cnt)}
 /* corta tramos de más de cfg.seg días moviendo francos automáticos de la misma persona */
+function segInfo(t){const lim=cfg.seg||6,n=dim(),ex=Math.max(t.s,t.s+lim-t.pr),hasta=Math.min(ex,t.e),nf=Math.floor(t.len/(lim+1)),lun=x=>Math.max(1,x-((dow(x)+6)%7)),dom=x=>Math.min(n,lun(x)+6);
+ const sem=lun(hasta)===lun(t.s)?`semana del ${diaTxt(lun(hasta))} al ${diaTxt(dom(hasta))}`:`semanas del ${diaTxt(lun(t.s))} al ${diaTxt(dom(hasta))}`;
+ return{ex,hasta,nf,sem,corto:`${t.len} días seguidos · del ${diaTxt(t.s)} al ${diaTxt(t.e)}`,
+  largo:`Trabaja ${t.len} días seguidos${t.pr?` (incluye ${t.pr} del mes anterior)`:''}: del ${diaTxt(t.s)} al ${diaTxt(t.e)}. Supera el máximo desde el ${diaTxt(ex)}. Le falta${nf>1?`n ${nf} francos; el primero`:' un franco'} entre el ${diaTxt(t.s)} y el ${diaTxt(hasta)} (${sem}).`}}
 function tramos(c,n,pr){const out=[];let s=0;for(let d=1;d<=n+1;d++){const v=d<=n?cod(c,d):'F';const lib=descansa(v);if(!lib&&!s)s=d;if(lib&&s){out.push({s,e:d-1,len:d-s+(s===1?pr:0)});s=0}}return out}
 function repararSeg(L,cap,st,n,cnt){const lim=cfg.seg;
  for(let it=0;it<400;it++){let hizo=false;
@@ -753,7 +762,7 @@ function undo(){if(!hist.length)return toast('No hay cambios para deshacer');mes
 /* ---------- render ---------- */
 function render(){queueMicrotask(mkInd);
  $('mLbl').textContent=`${MESES[M-1]} ${Y}`;
- const R=calc();renderKpis(R);
+ const R=calc();ultR=R;queueMicrotask(marcarSeg);renderKpis(R);
  const pen=(mes.cambios||[]).filter(c=>c.est==='p').length;document.querySelector('[data-v=camb]').innerHTML='Cambios de franco'+(pen?`<em>${pen}</em>`:'');
  document.querySelector('[data-v=pue]').innerHTML='Controles y gasolero'+(R.tot.sinCub?`<em>${R.tot.sinCub}</em>`:'');
  if(view==='plan')renderPlan(R);if(view==='serv')renderServ(R);if(view==='pue')renderPue(R);if(view==='ped')renderPed(R);if(view==='cur')renderCur(R);
@@ -791,7 +800,7 @@ function alertasHTML(R){const out=[];
  const tabla=dosT?`<div class="compT"><p class="lbl" style="margin:4px 0 6px">${dias.length} días con faltantes: <b>${nRes}</b> se resuelven pasando conductores de un turno al otro${nExt?` · en total hacen falta <b>${nExt} extras</b>`:' · sin extras'}. Para pasar a alguien, marcalo con <b>Guardia mañana</b> o <b>Guardia tarde</b>.</p><div class="compW"><table class="comp"><tr><th>Día</th><th>${esc(CP[0].A.cor)}</th><th>${esc(CP[0].B.cor)}</th><th>Qué hacer</th></tr>${CP.map(c=>`<tr class="k${c.k}"><td>${diaTxt(c.d)}</td>${celS(c.a)}${celS(c.b)}<td>${esc(c.txt)}</td></tr>`).join('')}</table></div></div>`:'';
  const pc=R.cov.falta.length?`<span class="pill r">${R.cov.falta.length} días sin elegir quién cubre · ver "Controles y gasolero"</span>`:'';
 const seg=activos().filter(c=>esConductor(c)&&R.cond[c.leg].mx>cfg.seg);
- const sp=seg.length?` <b style="margin-left:8px">Más de ${cfg.seg} días seguidos:</b>`+seg.map(c=>`<span class="pill r" title="${R.cond[c.leg].prev?`Venía con ${R.cond[c.leg].prev} días trabajados de ${esc(PREV.nom)}`:''}">${esc(c.nom.split(' ').slice(0,2).join(' '))} (${R.cond[c.leg].mx})</span>`).join(''):'';
+ const sp=seg.length?` <b style="margin-left:8px">Más de ${cfg.seg} días seguidos:</b>`+seg.flatMap(c=>R.cond[c.leg].runs.map(t=>{const i=segInfo(t);return`<button type="button" class="pill r segp" data-segl="${esc(c.leg)}" data-segs="${t.s}" data-sege="${t.e}" title="${esc(i.largo)}">${esc(c.nom.split(' ').slice(0,2).join(' '))} · ${t.len} días, ${diaTxt(t.s)} al ${diaTxt(t.e)} · falta franco entre ${diaTxt(t.s)} y ${diaTxt(i.hasta)}</button>`})).join(''):'';
  const mas=activos().filter(c=>R.cond[c.leg].fr>(cfg.fpm||6));
  const mp=mas.length?` <b style="margin-left:8px">Más de ${cfg.fpm||6} francos:</b>`+mas.map(c=>`<span class="pill r">${esc(c.nom.split(' ').slice(0,2).join(' '))} (${R.cond[c.leg].fr})</span>`).join(''):'';
  if(!out.length&&!pc&&!sp&&!mp)return'';
@@ -822,7 +831,7 @@ function estFr(c,r){const lim=cfg.fpm||6,fijo=c.fijo&&!cfg.comp;
  return{k:'fo-ok',f:'<span class="fco fo-ok">✓</span>',t:`Tiene sus ${r.fr} francos`}}
 function filaP(c,R,n,fs,tag){const r=R.cond[c.leg],lim=cfg.delDias||5;const dgt=esDel(c.leg)?`<em class="dgx ${r.dg>lim?'bad':''}" title="Delegado: ${r.dg} de ${lim} días">DEL ${r.dg}/${lim}</em>`:'';let h=`<tr><th class="nm" title="${esc(c.nom)}"><small>${esc(c.leg)}</small>${esc(c.nom)}${dgt}${tag?`<em>${esc(tag)}</em>`:''}</th><td class="fx">${FCORTO[c.fijo||'']}</td>`;
  for(let d=1;d<=n;d++)h+=celda(c,d,fs);
- const ef=estFr(c,r);return h+`<td class="st" title="${ef.t}"><span class="fco ${ef.k}">${r.fr}</span></td><td class="st">${r.fds}</td><td class="st ${r.mx>cfg.seg?'bad':''}" title="${r.prev?`Incluye ${r.prev} días seguidos trabajados al final de ${esc(PREV.nom)}`:'Máximo de días seguidos trabajados'}">${r.mx}${r.prev?'<sup style="color:var(--mut)">+</sup>':''}</td><td class="st" title="${ef.t}">${ef.f}</td></tr>`}
+ const ef=estFr(c,r);return h+`<td class="st" title="${ef.t}"><span class="fco ${ef.k}">${r.fr}</span></td><td class="st">${r.fds}</td><td class="st ${r.mx>cfg.seg?'bad segb':''}" ${r.runs.length?`data-segl="${esc(c.leg)}" data-segs="${r.runs[0].s}" data-sege="${r.runs[0].e}"`:''} title="${esc(r.runs.length?r.runs.map(t=>segInfo(t).largo).join('\n')+'\nTocá para verlo en la planilla.':r.prev?`Incluye ${r.prev} días seguidos trabajados al final de ${PREV.nom}`:'Máximo de días seguidos trabajados')}">${r.mx}${r.prev?'<sup style="color:var(--mut)">+</sup>':''}</td><td class="st" title="${ef.t}">${ef.f}</td></tr>`}
 function pieG(g,R,n){const D=R.dias[g.id];
  const fila=(lbl,f,cls)=>{let s=`<tr class="ft ${cls||''}"><th class="nm">${lbl}</th><td></td>`;for(let d=1;d<=n;d++)s+=f(D[d]);return s+'<td colspan="4"></td></tr>'};
  return fila('Servicios',o=>`<td>${o.s}</td>`)+fila('Conductores disponibles',o=>`<td>${o.pres}</td>`)+fila('Francos que entran',o=>`<td>${o.cupo}</td>`)+fila('Francos dados',o=>`<td>${o.fr}</td>`)}
@@ -1313,7 +1322,13 @@ document.querySelectorAll('nav.tabs button').forEach(b=>b.onclick=()=>irA(b.data
 $('fTur').onclick=e=>{const b=e.target.closest('button');if(!b)return;fT=b.dataset.t;render()};
 $('svLine').onclick=e=>{if(e.target.id==='svEdit')irA('serv')};
 $('q').oninput=e=>{q=e.target.value;render()};
-const RECI=[];
+const RECI=[];let ultR=null;
+function marcarSeg(){const R=ultR;if(!R)return;for(const t of['grid','gridP']){const g=$(t);if(!g||g.closest('.view')?.hidden)continue;
+ for(const[l,k]of Object.entries(R.cond)){if(!k.runs?.length)continue;for(const r of k.runs){const i=segInfo(r);for(let d=i.ex;d<=r.e;d++){const td=g.querySelector(`td.k[data-l="${CSS.escape(l)}"][data-d="${d}"]`);if(td){td.classList.add('segx');td.title=(td.title?td.title+'\n':'')+`Día ${d-r.s+1+r.pr} seguido trabajando: supera el máximo de ${cfg.seg}`}}}}}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-segl]');if(!b)return;const l=b.dataset.segl,s0=+b.dataset.segs,e0=+b.dataset.sege;
+ let g=$('grid');if(!g.querySelector(`td.k[data-l="${CSS.escape(l)}"]`))g=$('gridP');const vid=g.closest('.view').id.slice(2);if(view!==vid)irA(vid);
+ requestAnimationFrame(()=>{const tds=[];for(let d=s0;d<=e0;d++){const td=g.querySelector(`td.k[data-l="${CSS.escape(l)}"][data-d="${d}"]`);if(td)tds.push(td)}if(!tds.length)return;
+  tds[0].closest('tr').scrollIntoView({block:'center'});tds[0].scrollIntoView({block:'nearest',inline:'center'});tds.forEach(td=>td.classList.add('segf'));setTimeout(()=>tds.forEach(td=>td.classList.remove('segf')),4000)})});
 function setBrush(b){brush=b;document.querySelectorAll('.brush button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===brush));const i=RECI.indexOf(b);if(i>=0)RECI.splice(i,1);RECI.unshift(b);RECI.length=Math.min(RECI.length,5);mkInd()}
 document.querySelectorAll('.brush').forEach(br=>br.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.blur();setBrush(b.dataset.b)});
 /* atajos de teclado y menú rápido de marcadores */
