@@ -1255,15 +1255,17 @@ $('bDist').onclick=async()=>{if(await confirmar('Distribuir francos',`Se recalcu
 $('bSalir').onclick=async()=>{if(sb){await sb.auth.signOut();location.reload()}};
 const LIMP=[['F','Francos que puso la app',1],['FM','Francos puestos a mano',1],['FP','Francos pedidos (y su registro)',0],['FIJ','Francos fijos de este mes (quedan como días trabajados)',0],['TF','Marcas de "trabajó franco"',0],['NOV','Novedades marcadas a mano (vacaciones, licencia, enfermo, permiso, ausente)',0],['COV','Coberturas de controles y gasolero',0],['DG','Días de delegado',0],['FE','Francos feriado puestos a mano',0],['ROL','Guardias y refuerzo facultad',0],['AOA','Afectado a otra área',0],['CUR','Cursos de este mes',0],['CAMB','Registro de cambios de franco',0]];
 $('bLimp').onclick=()=>{$('dlB').textContent=`Elegí qué borrar de ${MESES[M-1]} ${Y}. Se puede deshacer con "Deshacer".`;
- $('dlOps').innerHTML=LIMP.map(([k,l,on])=>`<label class="fl" style="font-size:15px"><input type="checkbox" data-lk="${k}" ${on?'checked':''} style="width:20px;height:20px;min-height:0">${l}</label>`).join('');$('dlgL').showModal()};
+ $('dlOps').innerHTML=`<label class="fl" style="font-size:15px;font-weight:700;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:light-dark(#e8efff,#1f2a48)"><input type="checkbox" data-lk="PUE" checked style="width:20px;height:20px;min-height:0">No borrar nada de controles y gasolero (titulares, franqueros, reservas y sus coberturas)</label>`+LIMP.map(([k,l,on])=>`<label class="fl" style="font-size:15px"><input type="checkbox" data-lk="${k}" ${on?'checked':''} style="width:20px;height:20px;min-height:0">${l}</label>`).join('');const pu=$('dlOps').querySelector('[data-lk=PUE]'),cv=$('dlOps').querySelector('[data-lk=COV]'),syn=()=>{cv.disabled=pu.checked;cv.closest('label').style.opacity=pu.checked?.45:1};pu.onchange=syn;syn();$('dlgL').showModal()};
 $('dlNo').onclick=()=>$('dlgL').close();
-$('dlOk').onclick=()=>{const o={};$('dlOps').querySelectorAll('[data-lk]').forEach(i=>o[i.dataset.lk]=i.checked);$('dlgL').close();if(!Object.values(o).some(Boolean))return;
- snap();let n=0;const A=activos(),dd=dim();
+$('dlOk').onclick=()=>{const o={};$('dlOps').querySelectorAll('[data-lk]').forEach(i=>o[i.dataset.lk]=i.checked);$('dlgL').close();if(!Object.entries(o).some(([k,v])=>v&&k!=='PUE'))return;
+ snap();let n=0;const dd=dim(),prot=new Set();
+ if(o.PUE)for(const g of cfg.grupos)if(g.puesto){for(const c of Object.values(ch))if(c.tur===g.id)prot.add(c.leg);if(g.fq)prot.add(g.fq);for(const r of g.res||[])prot.add(r)}
+ const A=activos().filter(c=>!prot.has(c.leg));
  for(const c of A){const a=mes.asig[c.leg]||(mes.asig[c.leg]={});
   for(const d in a){const v=a[d];if((o.F&&v==='F')||(o.FM&&v==='FM')||(o.FP&&v==='FP')||(o.TF&&v==='TF')||(o.NOV&&AUS.has(v))||(o.DG&&v==='DG')||(o.FE&&v==='FE')||(o.FIJ&&v==='FF')||(o.ROL&&esRol(v))||(o.AOA&&v==='AOA')){delete a[d];n++}}
   if(o.FIJ)for(let d=1;d<=dd;d++)if(fijoDia(c,d)&&!a[d]&&!vacOn(c.leg,ymd(d))){a[d]='T';n++}
   if(!Object.keys(a).length)delete mes.asig[c.leg]}
- if(o.FP)mes.ped=[];if(o.COV){mes.cov={};n++}if(o.CAMB)mes.cambios=[];
+ if(o.FP)mes.ped=o.PUE?(mes.ped||[]).filter(p=>prot.has(p.leg)):[];if(o.COV&&!o.PUE){mes.cov={};n++}if(o.CAMB)mes.cambios=o.PUE?(mes.cambios||[]).filter(c=>prot.has(c.a)||prot.has(c.b)):[];
  if(o.CUR){const pre=key()+'-';const del=cursos.filter(r=>r.fecha.startsWith(pre));cursos=cursos.filter(r=>!r.fecha.startsWith(pre));rebuildCur();for(const r of del)delCur(r.id);n+=del.length}
  sucio('mes');saveMes();render();toast(`Listo, se borraron ${n} marcas de ${MESES[M-1]}.`)};
 $('bExp').onclick=exportar;
