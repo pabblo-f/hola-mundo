@@ -168,7 +168,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-nu
 .g td.tq{background:repeating-linear-gradient(135deg,transparent 0 5px,light-dark(#eceff5,#1d2639) 5px 7px)}
 .g .fe{background:light-dark(#ffe1d4,#3d2216);color:light-dark(#b9400f,#ffab85);font-size:9px}
 .g .dg{background:light-dark(#ffd9e8,#3d1426);color:light-dark(#a3124f,#ff8fbf);font-size:9px}
-.rol{font-size:10px;font-weight:800}.rGM{background:light-dark(#fff0c2,#3a3110);color:light-dark(#7a5a00,#ffd666)}.rGT{background:light-dark(#ffe0c2,#3a2410);color:light-dark(#8a4300,#ffb070)}.nv.nSUS{background:light-dark(#ffd6d6,#3d1616);color:light-dark(#a11,#ff9a9a)}.rAOA{background:light-dark(#e6e0ff,#262046);color:light-dark(#4b2fb0,#b9a8ff);font-size:9px}.rRF{background:light-dark(#dff5d6,#1b3314);color:light-dark(#2d6a14,#9be07a)}
+.rol{font-size:10px;font-weight:800}.rGM{background:light-dark(#fff0c2,#3a3110);color:light-dark(#7a5a00,#ffd666)}.rGT{background:light-dark(#ffe0c2,#3a2410);color:light-dark(#8a4300,#ffb070)}.nv.nSUS{background:light-dark(#ffd6d6,#3d1616);color:light-dark(#a11,#ff9a9a)}.rAOA{background:light-dark(#e6e0ff,#262046);color:light-dark(#4b2fb0,#b9a8ff);font-size:9px}.rPT{background:light-dark(#ffe3d1,#3a2416);color:light-dark(#9a3c00,#ffb38a)}.rPM{background:light-dark(#d6ecff,#132a3f);color:light-dark(#0b5394,#8cc8ff)}.rRF{background:light-dark(#dff5d6,#1b3314);color:light-dark(#2d6a14,#9be07a)}
 .g .nm em.dgx{color:light-dark(#a3124f,#ff8fbf)}.g .nm em.dgx.bad{color:var(--red)}
 .g td.kc{font-size:10px;font-weight:600;color:light-dark(#6b3fc0,#c7a8ff)}
 .g td.kc.fal{background:light-dark(#fff0d6,#3a2a10);color:var(--org);font-size:13px}
@@ -255,6 +255,8 @@ table.comp tr.kv td:last-child{color:var(--ok);font-weight:600}table.comp tr.ka 
    <button aria-pressed="false" data-b="KUTA">Curso UTA</button>
    <button aria-pressed="false" data-b="DG"><span class="sw" style="background:light-dark(#ffd9e8,#3d1426)"></span>Delegado</button>
    <button aria-pressed="false" data-b="AOA"><span class="sw" style="background:light-dark(#e6e0ff,#262046)"></span>Afectado a otra área</button>
+   <button aria-pressed="false" data-b="PM" title="Un conductor de la tarde que ese día maneja en la mañana"><span class="sw" style="background:light-dark(#d6ecff,#132a3f)"></span>Pasa a mañana</button>
+   <button aria-pressed="false" data-b="PT" title="Un conductor de la mañana que ese día maneja en la tarde"><span class="sw" style="background:light-dark(#ffe3d1,#3a2416)"></span>Pasa a tarde</button>
    <button aria-pressed="false" data-b="GM"><span class="sw" style="background:light-dark(#fff0c2,#3a3110)"></span>Guardia mañana</button>
    <button aria-pressed="false" data-b="GT"><span class="sw" style="background:light-dark(#ffe0c2,#3a2410)"></span>Guardia tarde</button>
    <button aria-pressed="false" data-b="RF"><span class="sw" style="background:light-dark(#dff5d6,#1b3314)"></span>Refuerzo facultad</button>
@@ -601,10 +603,10 @@ const grp=id=>cfg.grupos.find(g=>g.id===id);
 const puestos=()=>cfg.grupos.filter(g=>g.puesto);
 const gCond=()=>cfg.grupos.filter(g=>!g.puesto);
 const esConductor=c=>!grp(c.tur)?.puesto;
-const ROL={GM:{g:'M',nom:'Guardia turno mañana'},GT:{g:'T',nom:'Guardia turno tarde'},RF:{g:null,nom:'Refuerzo facultad'}};
+const ROL={GM:{g:'M',nom:'Guardia turno mañana'},GT:{g:'T',nom:'Guardia turno tarde'},RF:{g:null,nom:'Refuerzo facultad'},PM:{g:'M',nom:'Pasa al turno mañana',pase:true},PT:{g:'T',nom:'Pasa al turno tarde',pase:true}};const ROLS=Object.keys(ROL).filter(r=>!ROL[r].pase);
 const esRol=v=>!!v&&Object.prototype.hasOwnProperty.call(ROL,v);
 const rolG=v=>v==='RF'?(cfg.rfTur||'M'):ROL[v]?.g;
-const extraServ=(md,g,tp)=>Object.keys(ROL).reduce((t,r)=>rolG(r)!==g?t:t+(r==='RF'?(tp==='hab'?baseServ(md,'RF','hab'):0):baseServ(md,r,tp)),0);
+const extraServ=(md,g,tp)=>ROLS.reduce((t,r)=>rolG(r)!==g?t:t+(r==='RF'?(tp==='hab'?baseServ(md,'RF','hab'):0):baseServ(md,r,tp)),0);
 const ordC=(a,b)=>{const ga=cfg.grupos.findIndex(g=>g.id===a.tur),gb=cfg.grupos.findIndex(g=>g.id===b.tur);return ga-gb||(+a.ord||0)-(+b.ord||0)||(+a.leg)-(+b.leg)};
 const activos=()=>Object.values(ch).filter(c=>c.act!==false).sort(ordC);
 const corto=l=>{const n=ch[l]?.nom||l;return n.split(' ')[0].slice(0,5)};
@@ -760,19 +762,63 @@ function repararSeg(L,cap,st,n,cnt){const lim=cfg.seg,preV=(c,d)=>{const nx=suma
   const despues=mxT(c,pr);
   if(puestos.length===mov.length&&despues<antes){for(const y of mov)cap[y]++;for(const x of puestos)cap[x]--;cnt.mov=(cnt.mov||0)+1}
   else{for(const k in a)delete a[k];Object.assign(a,bk)}}}
-function congelarServ(){const fz=g=>({hab:baseServ(mes,g,'hab'),sab:baseServ(mes,g,'sab'),dom:baseServ(mes,g,'dom'),fer:baseServ(mes,g,'fer')});if(!mes.servBase){mes.servBase={};for(const g of gCond())mes.servBase[g.id]=fz(g.id)}for(const r of Object.keys(ROL))if(!mes.servBase[r])mes.servBase[r]=fz(r)}
+function congelarServ(){const fz=g=>({hab:baseServ(mes,g,'hab'),sab:baseServ(mes,g,'sab'),dom:baseServ(mes,g,'dom'),fer:baseServ(mes,g,'fer')});if(!mes.servBase){mes.servBase={};for(const g of gCond())mes.servBase[g.id]=fz(g.id)}for(const r of ROLS)if(!mes.servBase[r])mes.servBase[r]=fz(r)}
+/* equilibrio: mueve francos de días donde faltan (sumando mañana y tarde) a días donde sobran */
+function balancear(cnt){const gs=gCond(),gM=gs.find(g=>g.id===rolG('PM')),gT=gs.find(g=>g!==gM);if(!gM||!gT||gs.length!==2)return;const n=dim(),fs=ferSet(),lim=cfg.seg;let R=calc();
+ const sv={[gM.id]:[],[gT.id]:[]};for(let d=1;d<=n;d++){sv[gM.id][d]=R.dias[gM.id]?.[d]?.sal??0;sv[gT.id][d]=R.dias[gT.id]?.[d]?.sal??0}
+ /* déficit real del día: la tarde puede pasar gente a la mañana, la mañana no a la tarde */
+ const ef=d=>{const m=sv[gM.id][d],t=sv[gT.id][d];return t<0?t+Math.min(m,0):Math.min(0,m+t)};
+ const L=activos().filter(c=>esConductor(c)&&!c.fijo&&(c.tur===gM.id||c.tur===gT.id));
+ const preV=(c,d)=>vacOn(c.leg,sumaD(ymd(d),1))&&!vacOn(c.leg,ymd(d));
+ const mxT=c=>Math.max(0,...tramos(c,n,R.cond[c.leg]?.prev||0).map(t=>t.len));
+ const hecho=new Set();
+ for(let it=0;it<800;it++){let d=0;for(let x=1;x<=n;x++)if(ef(x)<0&&!hecho.has(x)&&(!d||ef(x)<ef(d)))d=x;if(!d)break;
+  let mejor=null;const w=dow(d),e0=ef(d);
+  for(const c of L){const a=mes.asig[c.leg];if(a?.[d]!=='F'||preV(c,d))continue;
+   if((w===6&&esF(cod(c,d+1)))||(w===0&&d>1&&esF(cod(c,d-1))))continue;
+   if(w===6||w===0){const sd=sabDom(c,n);if((w===6?sd.s:sd.d)<=1)continue}
+   const g=c.tur;sv[g][d]++;if(ef(d)<=e0){sv[g][d]--;continue}
+   const antes=mxT(c);delete a[d];
+   for(let x=1;x<=n;x++){if(x===d||cod(c,x)||fs.has(ymd(x)))continue;sv[g][x]--;const ok=ef(x)>=0;sv[g][x]++;if(!ok)continue;
+    if(findes(c,n)>=1&&armaFinde(c,x))continue;a[x]='F';const m=mxT(c);delete a[x];if(m>Math.max(lim,antes))continue;
+    const sc=(sv[g][x]+(g===gT.id?0:sv[gT.id][x]))*2-Math.abs(x-d)*.4-(m>lim?50:0);if(!mejor||sc>mejor.sc)mejor={sc,c,x}}
+   a[d]='F';sv[g][d]--}
+  if(!mejor){hecho.add(d);continue}
+  const a=mes.asig[mejor.c.leg],g=mejor.c.tur;delete a[d];a[mejor.x]='F';sv[g][d]++;sv[g][mejor.x]--;cnt.bal=(cnt.bal||0)+1}}
+/* pases: completa la mañana con conductores de la tarde, siempre con descanso antes (12 h): si hace falta arma un bloque de mañanas que empieza después de un franco */
+function pasesManana(cnt){const gs=gCond(),gM=gs.find(g=>g.id===rolG('PM')),gT=gs.find(g=>g!==gM);if(!gM||!gT)return;const n=dim();let R=calc();
+ const py=M===1?Y-1:Y,pm=M===1?12:M-1,pk=`${py}-${pad(pm)}`,veces={};
+ const sM=[],sT=[];for(let d=1;d<=n;d++){sM[d]=R.dias[gM.id]?.[d]?.sal??0;sT[d]=R.dias[gT.id]?.[d]?.sal??0}
+ const T=activos().filter(c=>esConductor(c)&&c.tur===gT.id);
+ const libre=v=>descansa(v)||v==='PM'||(noManeja(v)&&!esRol(v));
+ const antes=(c,d)=>{if(d>=1)return libre(cod(c,d));if(allMes[pk])return libre(codYM(c,py,pm,dimYM(py,pm),allMes[pk].asig||{},{}));return true};
+ for(let d=1;d<=n;d++){if(sM[d]>=0||sT[d]<=0)continue;let k=Math.min(-sM[d],sT[d]);
+  const Mc=activos().filter(c=>esConductor(c)&&c.tur===gM.id);
+  /* para un día x del bloque donde la tarde está justa: alguien de la mañana que al día siguiente descansa hace la tarde (intercambio) */
+  const socio=(x,usados)=>Mc.find(m=>!usados.has(m.leg+':'+x)&&cod(m,x)===''&&x<n&&libre(cod(m,x+1))&&cod(m,x+1)!=='PM');
+  for(let j=0;j<=5&&k>0;j++){
+   const cand=T.filter(c=>{if(cod(c,d)!=='')return false;for(let x=d-j;x<d;x++){if(x<1||cod(c,x)!=='')return false}return antes(c,d-j-1)})
+    .sort((a,b)=>(cod(b,d-1)==='PM')-(cod(a,d-1)==='PM')||(veces[a.leg]||0)-(veces[b.leg]||0)||hsh(a.leg+d)-hsh(b.leg+d));
+   for(const c of cand){if(k<=0)break;if(sT[d]<=0)break;const us=new Set(),sw=[];let ok=true;
+    for(let x=d-j;x<d;x++){if(sT[x]>0)continue;if(sM[x]<=0){ok=false;break}const m=socio(x,us);if(!m){ok=false;break}us.add(m.leg+':'+x);sw.push([m,x])}
+    if(!ok)continue;
+    for(const[m,x]of sw){(mes.asig[m.leg]??={})[x]='PT';sM[x]--;sT[x]++;cnt.pt=(cnt.pt||0)+1}
+    const a=(mes.asig[c.leg]??={});for(let x=d-j;x<=d;x++){a[x]='PM';sT[x]--;sM[x]++;cnt.pm=(cnt.pm||0)+1}veces[c.leg]=(veces[c.leg]||0)+1;k--}}
+  if(k>0)cnt.pmFal=(cnt.pmFal||0)+k}}
 async function distribuir(){
  snap();congelarServ();estado('Calculando…');await cargarPrevio();const prev=acumFds(mesesPrevios(12));
- for(const c of activos()){const a=mes.asig[c.leg];if(!a)continue;for(const d in a)if(a[d]==='F')delete a[d]}
+ for(const c of activos()){const a=mes.asig[c.leg];if(!a)continue;for(const d in a)if(a[d]==='F'||a[d]==='PM'||a[d]==='PT')delete a[d]}
  const cnt={n:0,f:0};let R=calc();
  for(const g of puestos())repartir(g,R,prev,cnt);
  R=calc();
  for(const g of gCond())repartir(g,R,prev,cnt);
+ balancear(cnt);pasesManana(cnt);
  estado(db?'Guardando…':'Modo local: los datos se guardan solo en este navegador.',!db);
  saveMes();render();const R2=calc();
  const exc=activos().filter(c=>esConductor(c)&&!c.fijo&&R2.cond[c.leg].mx>cfg.seg).length;
  const rotv=activos().filter(c=>esConductor(c)&&!c.fijo),conFin=rotv.filter(c=>findes(c,dim())>=1).length;
- toast(`Se asignaron ${cnt.n} francos. ${conFin} de ${rotv.length} rotativos tienen su fin de semana completo.`+(cnt.pv?` A ${cnt.pv} se les puso franco el día antes de las vacaciones.`:'')+(PREV.ok?` Se tuvieron en cuenta los últimos días de ${PREV.nom}${cnt.arr?` (${cnt.arr} conductores necesitaban franco en los primeros días)`:''}.`:` No hay datos de ${PREV.nom||'el mes anterior'} cargados: no se pudo revisar cómo terminó.`)+(exc?` Ojo: ${exc} rotativos siguen con más de ${cfg.seg} días seguidos porque no hay lugar para moverles un franco (ver alertas).`:'')+(cnt.f?` ${cnt.f} fueron a días sin lugar: hay que cubrir ${extrasNetos(R2)} servicios con extras${extrasNetos(R2)<R2.tot.ext?' pasando conductores entre turnos':''} (ver alertas arriba).`:' Todos entraron sin faltantes.'))}
+ const gMm=gCond().find(g=>g.id===rolG('PM')),mNeg=gMm?[...Array(dim())].filter((_,i)=>(R2.dias[gMm.id]?.[i+1]?.sal??0)<0).length:0;
+ toast(`Se asignaron ${cnt.n} francos. ${conFin} de ${rotv.length} rotativos tienen su fin de semana completo.`+(cnt.bal?` Se movieron ${cnt.bal} francos a días con más gente para cubrir servicios, guardias y refuerzos.`:'')+(cnt.pm?` Se pasaron ${cnt.pm} turnos de conductores de la tarde a la mañana (marcados PM)${cnt.pt?` y ${cnt.pt} de la mañana a la tarde (PT) para que lleguen con descanso`:''}.`:'')+(gMm?(mNeg?` La mañana sigue con faltantes en ${mNeg} días${cnt.pmFal?` (en algunos no hay conductores de la tarde con 12 h de descanso para pasar)`:' (no sobran conductores en la tarde)'}.`:' La mañana queda cubierta todos los días.'):'')+(cnt.pv?` A ${cnt.pv} se les puso franco el día antes de las vacaciones.`:'')+(PREV.ok?` Se tuvieron en cuenta los últimos días de ${PREV.nom}${cnt.arr?` (${cnt.arr} conductores necesitaban franco en los primeros días)`:''}.`:` No hay datos de ${PREV.nom||'el mes anterior'} cargados: no se pudo revisar cómo terminó.`)+(exc?` Ojo: ${exc} rotativos siguen con más de ${cfg.seg} días seguidos porque no hay lugar para moverles un franco (ver alertas).`:'')+(cnt.f?` ${cnt.f} fueron a días sin lugar: hay que cubrir ${extrasNetos(R2)} servicios con extras${extrasNetos(R2)<R2.tot.ext?' pasando conductores entre turnos':''} (ver alertas arriba).`:' Todos entraron sin faltantes.'))}
 
 /* ---------- historial ---------- */
 function snap(){hist.push(JSON.stringify(mes));if(hist.length>30)hist.shift()}
@@ -816,7 +862,7 @@ function alertasHTML(R){const out=[];
  const dias=[...new Set(out.map(o=>o.d))],CP=dias.map(d=>compDia(R,d)).filter(Boolean),dosT=CP.length===dias.length&&dias.length>0;
  const nRes=CP.filter(c=>c.k==='v').length,nExt=CP.reduce((t,c)=>t+c.extras,0);
  const celS=(o,g)=>`<td class="${o<0?'n':o>0?'p':'z'}">${o<0?`faltan ${-o}`:o>0?`sobran ${o}`:'justo'}</td>`;
- const tabla=dosT?`<div class="compT"><p class="lbl" style="margin:4px 0 6px">${dias.length} días con faltantes: <b>${nRes}</b> se resuelven pasando conductores de un turno al otro${nExt?` · en total hacen falta <b>${nExt} extras</b>`:' · sin extras'}. Para pasar a alguien, marcalo con <b>Guardia mañana</b> o <b>Guardia tarde</b>.</p><div class="compW"><table class="comp"><tr><th>Día</th><th>${esc(CP[0].A.cor)}</th><th>${esc(CP[0].B.cor)}</th><th>Qué hacer</th></tr>${CP.map(c=>`<tr class="k${c.k}"><td>${diaTxt(c.d)}</td>${celS(c.a)}${celS(c.b)}<td>${esc(c.txt)}</td></tr>`).join('')}</table></div></div>`:'';
+ const tabla=dosT?`<div class="compT"><p class="lbl" style="margin:4px 0 6px">${dias.length} días con faltantes: <b>${nRes}</b> se resuelven pasando conductores de un turno al otro${nExt?` · en total hacen falta <b>${nExt} extras</b>`:' · sin extras'}. Para pasar a alguien, marcalo con <b>Pasa a mañana</b> o <b>Pasa a tarde</b> ("Distribuir francos" ya lo hace solo).</p><div class="compW"><table class="comp"><tr><th>Día</th><th>${esc(CP[0].A.cor)}</th><th>${esc(CP[0].B.cor)}</th><th>Qué hacer</th></tr>${CP.map(c=>`<tr class="k${c.k}"><td>${diaTxt(c.d)}</td>${celS(c.a)}${celS(c.b)}<td>${esc(c.txt)}</td></tr>`).join('')}</table></div></div>`:'';
  const pc=R.cov.falta.length?`<span class="pill r">${R.cov.falta.length} días sin elegir quién cubre · ver "Controles y gasolero"</span>`:'';
 const seg=activos().filter(c=>esConductor(c)&&R.cond[c.leg].mx>cfg.seg);
  const sp=seg.length?` <b style="margin-left:8px">Más de ${cfg.seg} días seguidos:</b>`+seg.flatMap(c=>R.cond[c.leg].runs.map(t=>{const i=segInfo(t);return`<button type="button" class="pill r segp" data-segl="${esc(c.leg)}" data-segs="${t.s}" data-sege="${t.e}" title="${esc(i.largo)}">${esc(c.nom.split(' ').slice(0,2).join(' '))} · ${t.len} días, ${diaTxt(t.s)} al ${diaTxt(t.e)} · falta franco entre ${diaTxt(t.s)} y ${diaTxt(i.hasta)}</button>`})).join(''):'';
@@ -843,7 +889,7 @@ function celda(c,d,fs){const v=cod(c,d),tp=tipo(d,fs);let cl='',tx='',ti='';
  else if(v==='FE'){cl='fe';tx='FER';ti=(mes.asig[c.leg]?.[d]==='FE'?'Franco feriado puesto a mano':`Franco feriado automático: ${ferNom(ymd(d))} (${cfg.feAnios??8} años o más)`)}
  else if(v==='DG'){cl='dg';tx='DEL';ti='Delegado (actividad gremial)'}
  else if(v==='AOA'){cl='rol rAOA';tx='AOA';ti='Afectado a otra área: ese día no maneja'}
- else if(esRol(v)){cl='rol r'+v;tx=v;ti=ROL[v].nom+(rolG(v)&&rolG(v)!==c.tur?` · pasa al turno ${grp(rolG(v))?.cor||''} ese día`:'')}
+ else if(esRol(v)){cl='rol r'+v;tx=v;ti=ROL[v].nom+(ROL[v].pase?' ese día (lo puso "Distribuir francos" o vos a mano)':rolG(v)&&rolG(v)!==c.tur?` · pasa al turno ${grp(rolG(v))?.cor||''} ese día`:'')}
  else if(esCurso(v)){cl='cu';tx=v==='K214'?'214':'UTA';const r=curIdx[c.leg]?.[ymd(d)];ti=CURSO[r?.tipo]+(r?.turno?` · turno ${r.turno==='M'?'mañana 9:30':'tarde 13:30'}`:'')}
  else cl=tp==='hab'?'':tp;
  return`<td class="k ${cl}${ymd(d)===HOYF()?' hoyc':''}" data-l="${esc(c.leg)}" data-d="${d}"${ti?` title="${esc(ti)}"`:''}>${tx}</td>`}
@@ -882,7 +928,7 @@ function renderServ(R){
  $('svTit').textContent=`Servicios de ${MESES[M-1]} ${Y}`;$('svNota').textContent=mes.servBase?`Valores propios de ${MESES[M-1]}. Cada mes guarda los suyos.`:`${MESES[M-1]} todavía no tiene valores propios: se muestran los del último mes que cargaste. Al cambiar cualquier número (o al distribuir) quedan fijos para este mes.`;
  $('tSv').innerHTML='<tr><th></th>'+gs.map(g=>`<th>${esc(g.nom)}</th>`).join('')+'</tr>'+[['hab','Días hábiles'],['sab','Sábados'],['dom','Domingos'],['fer','Feriados']].map(([k,l])=>`<tr><td><b>${l}</b></td>${gs.map(g=>`<td><input type="number" min="0" data-sv="${esc(g.id)}.${k}" value="${esc(baseServ(mes,g.id,k))}" aria-label="${l} ${esc(g.nom)}"></td>`).join('')}</tr>`).join('');
  const TPS=[['hab','Hábiles'],['sab','Sábados'],['dom','Domingos'],['fer','Feriados']];
- $('tSv2').innerHTML='<tr><th></th>'+TPS.map(t=>`<th>${t[1]}</th>`).join('')+'<th>Cuenta en</th></tr>'+Object.entries(ROL).map(([r,o])=>`<tr><td><b>${o.nom}</b>${r==='RF'?'<br><small class="lbl">solo lunes a viernes</small>':''}</td>${TPS.map(([k,l])=>r==='RF'&&k!=='hab'?'<td class="lbl" style="text-align:center">—</td>':`<td><input type="number" min="0" data-sv="${r}.${k}" value="${esc(baseServ(mes,r,k))}" aria-label="${o.nom} ${l}"></td>`).join('')}<td>${r==='RF'?`<select data-rft aria-label="Turno del refuerzo">${gs.map(g=>`<option value="${esc(g.id)}" ${rolG('RF')===g.id?'selected':''}>${esc(g.nom)}</option>`).join('')}</select>`:`<span class="lbl">${esc(grp(o.g)?.nom||o.g)}</span>`}</td></tr>`).join('');
+ $('tSv2').innerHTML='<tr><th></th>'+TPS.map(t=>`<th>${t[1]}</th>`).join('')+'<th>Cuenta en</th></tr>'+Object.entries(ROL).filter(([r])=>!ROL[r].pase).map(([r,o])=>`<tr><td><b>${o.nom}</b>${r==='RF'?'<br><small class="lbl">solo lunes a viernes</small>':''}</td>${TPS.map(([k,l])=>r==='RF'&&k!=='hab'?'<td class="lbl" style="text-align:center">—</td>':`<td><input type="number" min="0" data-sv="${r}.${k}" value="${esc(baseServ(mes,r,k))}" aria-label="${o.nom} ${l}"></td>`).join('')}<td>${r==='RF'?`<select data-rft aria-label="Turno del refuerzo">${gs.map(g=>`<option value="${esc(g.id)}" ${rolG('RF')===g.id?'selected':''}>${esc(g.nom)}</option>`).join('')}</select>`:`<span class="lbl">${esc(grp(o.g)?.nom||o.g)}</span>`}</td></tr>`).join('');
  const n=dim(),fs=ferSet(),gm=gConMiembros();let a='<tr><th>Día</th>'+gm.map(g=>`<th>${esc(g.cor||g.id)}</th>`).join('')+'</tr>';
  for(let d=1;d<=n;d++){const tp=tipo(d,fs);a+=`<tr><td>${diaTxt(d)}${tp==='fer'?' · feriado':''}</td>${gm.map(g=>`<td><input type="number" min="0" data-aj="${esc(g.id)}.${d}" value="${esc(mes.serv?.[g.id]?.[d]??'')}" placeholder="${esc(baseServ(mes,g.id,tp))}" aria-label="Servicios ${diaTxt(d)} ${esc(g.nom)}"></td>`).join('')}</tr>`}
  $('tAjus').innerHTML=a;
@@ -1307,7 +1353,7 @@ $('mPrev').onclick=()=>irMes(-1);$('mNext').onclick=()=>irMes(1);
 $('bUndo').onclick=undo;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
 $('bDist').onclick=async()=>{if(await confirmar('Distribuir francos',`Se recalculan los francos automáticos de ${MESES[M-1]} ${Y}. Los fijos, los puestos a mano, los pedidos, los cambios aprobados, los cursos, los días de delegado y las novedades se mantienen. Los rotativos reciben sus 6 francos aunque falten conductores; esos días quedan marcados para cubrir con extras.`))distribuir()};
 $('bSalir').onclick=async()=>{if(sb){await sb.auth.signOut();location.reload()}};
-const LIMP=[['F','Francos que puso la app',1],['FM','Francos puestos a mano',1],['FP','Francos pedidos (y su registro)',0],['FIJ','Francos fijos de este mes (quedan como días trabajados)',0],['TF','Marcas de "trabajó franco"',0],['NOV','Novedades marcadas a mano (vacaciones, licencias, enfermo, permisos, ausente, suspendido, levanta gremio)',0],['COV','Coberturas de controles y gasolero',0],['DG','Días de delegado',0],['FE','Francos feriado puestos a mano',0],['ROL','Guardias y refuerzo facultad',0],['AOA','Afectado a otra área',0],['CUR','Cursos de este mes',0],['CAMB','Registro de cambios de franco',0]];
+const LIMP=[['F','Francos que puso la app',1],['FM','Francos puestos a mano',1],['FP','Francos pedidos (y su registro)',0],['FIJ','Francos fijos de este mes (quedan como días trabajados)',0],['TF','Marcas de "trabajó franco"',0],['NOV','Novedades marcadas a mano (vacaciones, licencias, enfermo, permisos, ausente, suspendido, levanta gremio)',0],['COV','Coberturas de controles y gasolero',0],['DG','Días de delegado',0],['FE','Francos feriado puestos a mano',0],['ROL','Guardias, refuerzo facultad y pases de turno (PM / PT)',0],['AOA','Afectado a otra área',0],['CUR','Cursos de este mes',0],['CAMB','Registro de cambios de franco',0]];
 $('bLimp').onclick=()=>{$('dlB').textContent=`Elegí qué borrar de ${MESES[M-1]} ${Y}. Se puede deshacer con "Deshacer".`;
  $('dlOps').innerHTML=`<label class="fl" style="font-size:15px;font-weight:700;padding:8px 10px;margin-bottom:6px;border-radius:10px;background:light-dark(#e8efff,#1f2a48)"><input type="checkbox" data-lk="PUE" checked style="width:20px;height:20px;min-height:0">No borrar nada de controles y gasolero (titulares, franqueros, reservas y sus coberturas)</label>`+LIMP.map(([k,l,on])=>`<label class="fl" style="font-size:15px"><input type="checkbox" data-lk="${k}" ${on?'checked':''} style="width:20px;height:20px;min-height:0">${l}</label>`).join('');const pu=$('dlOps').querySelector('[data-lk=PUE]'),cv=$('dlOps').querySelector('[data-lk=COV]'),syn=()=>{cv.disabled=pu.checked;cv.closest('label').style.opacity=pu.checked?.45:1};pu.onchange=syn;syn();$('dlgL').showModal()};
 $('dlNo').onclick=()=>$('dlgL').close();
@@ -1420,7 +1466,7 @@ function paint0(td,drag){const leg=td.dataset.l,d=+td.dataset.d,c=ch[leg];if(!c)
  else if(brush==='FM'){if(esCurso(cur)){if(!drag)toast('Ese día tiene curso: quitalo primero con "Borrar"');return}if(topeLleno(c,d)){if(!drag)toast(`${c.nom} ya tiene ${cfg.fpm||6} francos este mes: es el máximo del convenio. Borrá uno antes de poner otro.`);return}if(fx&&!vacOn(leg,ds))delete a[d];else a[d]='FM'}
  else if(brush==='TF'){if(esF(cur))a[d]='TF';else if(!drag)toast('"Trabajó franco" se marca sobre un día que tenía franco')}
  else if(brush==='AOA'){if(cur===brush)return;if(cur&&cur!=='T'&&!esRol(cur)){if(!drag)toast('Ese día no trabaja: primero borrá lo que tiene');return}a[d]='AOA'}
- else if(esRol(brush)){if(!esConductor(c)){if(!drag)toast('Las guardias y el refuerzo son para conductores');return}if(cur===brush)return;if(cur&&cur!=='T'&&!esRol(cur)){if(!drag)toast('Ese día no trabaja: primero borrá lo que tiene');return}if(brush==='RF'&&tipo(d,ferSet())!=='hab'){if(!drag)toast('El refuerzo para facultad es solo de lunes a viernes (no feriados)');return}a[d]=brush}
+ else if(esRol(brush)){if(!esConductor(c)){if(!drag)toast('Las guardias y el refuerzo son para conductores');return}if((brush==='PM'||brush==='PT')&&c.tur===rolG(brush)){if(!drag)toast(`${c.nom} ya es de ese turno`);return}if(cur===brush)return;if(cur&&cur!=='T'&&!esRol(cur)){if(!drag)toast('Ese día no trabaja: primero borrá lo que tiene');return}if(brush==='RF'&&tipo(d,ferSet())!=='hab'){if(!drag)toast('El refuerzo para facultad es solo de lunes a viernes (no feriados)');return}a[d]=brush}
  else if(brush==='DG'){if(!esDel(leg)){if(!drag)toast(`${c.nom} no está marcado como delegado (se cambia en "Personal")`);return}if(cur&&cur!=='T'&&cur!=='DG'){if(!drag)toast('Ese día no trabaja: primero borrá lo que tiene');return}if(cur==='DG')return;a[d]='DG';const lim=cfg.delDias||5,ya=Array.from({length:dim()},(_,i)=>cod(c,i+1)).filter(x=>x==='DG').length;if(ya>lim)toast(`${c.nom} pasa los ${lim} días de delegado este mes (lleva ${ya})`)}
  else a[d]=brush;
  if(!Object.keys(a).length)delete mes.asig[leg];touched=true}
