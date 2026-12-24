@@ -656,7 +656,7 @@ function stats(y,m,md,ini){
    if(esCob(v))k.cub++;if(esCurso(v))k.cur++;if(v==='DG')k.dg++;if(v==='FE')k.fe++;
    if(!descansa(v)){if(run===0||d===1)rs=d;run++;k.mx=Math.max(k.mx,run)}else{if(run>LIM&&d>1)k.runs.push({s:rs,e:d-1,len:run,pr:rs===1?k.prev:0});run=0}}
    if(run>LIM)k.runs.push({s:rs,e:n,len:run,pr:rs===1?k.prev:0});
-  const base=Math.round(cfg.fpm*(n-aus)/n);
+  const base=cfg.fpm;
   k.req=c.fijo&&!cfg.comp?Math.min(base,k.fr):base;k.falt=Math.max(0,k.req-k.fr);
   R.cond[c.leg]=k;R.tot.req+=k.req;R.tot.asig+=k.fr;R.tot.falt+=k.falt;R.tot.tf+=k.tf}
  return R}
@@ -679,6 +679,7 @@ function acumFds(lista){const out={};for(const[y,m]of lista){const md=allMes[`${
 
 /* ---------- distribución ---------- */
 function hsh(s){let h=2166136261;for(const x of s){h^=x.charCodeAt(0);h=Math.imul(h,16777619)}return(h>>>0)/4294967296}
+const sabDom=(c,n)=>{let s=0,d0=0;for(let d=1;d<=n;d++){if(!esF(cod(c,d)))continue;if(dow(d)===6)s++;else if(dow(d)===0)d0++}return{s,d:d0}};
 const findes=(c,n)=>{let k=0;for(let d=1;d<n;d++)if(dow(d)===6&&esF(cod(c,d))&&esF(cod(c,d+1)))k++;return k};
 const armaFinde=(c,d)=>{const w=dow(d);return(w===6&&d<dim()&&esF(cod(c,d+1)))||(w===0&&d>1&&esF(cod(c,d-1)))};
 function repartir(g,R,prev,cnt){
@@ -700,7 +701,12 @@ function repartir(g,R,prev,cnt){
    for(let d=1;d<n;d++){if(dow(d)!==6)continue;const a=v(d),b=v(d+1),la=!a,lb=!b;
     if(!(la?cap[d]>0:esF(a))||!(lb?cap[d+1]>0:esF(b)))continue;const need=(la?1:0)+(lb?1:0);if(!need||need>st[c.leg].falt)continue;
     const sc=Math.min(la?cap[d]:99,lb?cap[d+1]:99)+hsh(c.leg+':'+d+seed)*.5;if(sc>bs){bs=sc;best=d}}
-   if(!best)continue;for(const x of[best,best+1])if(!v(x)){(mes.asig[c.leg]??={})[x]='F';cap[x]--;st[c.leg].falt--;cnt.n++;st[c.leg].fds++}cnt.fin=(cnt.fin||0)+1}}
+   if(!best)continue;for(const x of[best,best+1])if(!v(x)){(mes.asig[c.leg]??={})[x]='F';cap[x]--;st[c.leg].falt--;cnt.n++;st[c.leg].fds++}cnt.fin=(cnt.fin||0)+1}
+  /* obligatorio: si no se pudo con lugar, se fuerza igual (queda como extra) */
+  for(const c of ordF){if(st[c.leg].falt<1)continue;const v=d=>vo(c,d),put=x=>{(mes.asig[c.leg]??={})[x]='F';if(cap[x]<=0)cnt.f++;cap[x]--;st[c.leg].falt--;cnt.n++;st[c.leg].fds++;cnt.fds=(cnt.fds||0)+1};
+   if(findes(c,n)<1){let best=0,bs=-1e9;for(let d=1;d<n;d++){if(dow(d)!==6)continue;const a=v(d),b=v(d+1);if((a&&!esF(a))||(b&&!esF(b)))continue;const need=(a?0:1)+(b?0:1);if(!need||need>st[c.leg].falt)continue;const sc=Math.min(a?99:cap[d],b?99:cap[d+1])+hsh(c.leg+':'+d+seed+'z')*.5;if(sc>bs){bs=sc;best=d}}
+    if(best){for(const x of[best,best+1])if(!v(x))put(x);cnt.fin=(cnt.fin||0)+1;continue}}
+   const sd=sabDom(c,n);for(const w of[6,0]){if((w===6?sd.s:sd.d)>0||st[c.leg].falt<1)continue;let best=0,bs=-1e9;for(let d=1;d<=n;d++){if(dow(d)!==w||v(d))continue;const sc=cap[d]+hsh(c.leg+':'+d+seed+'w')*.5;if(sc>bs){bs=sc;best=d}}if(best)put(best)}}}
  for(const forzar of g.puesto?[false]:[false,true]){
   let otra=true;
   while(otra){otra=false;
@@ -729,7 +735,7 @@ function segInfo(t){const lim=cfg.seg||6,n=dim(),ex=Math.max(t.s,t.s+lim-t.pr),h
  return{ex,hasta,nf,sem,corto:`${t.len} días seguidos · del ${diaTxt(t.s)} al ${diaTxt(t.e)}`,
   largo:`Trabaja ${t.len} días seguidos${t.pr?` (incluye ${t.pr} del mes anterior)`:''}: del ${diaTxt(t.s)} al ${diaTxt(t.e)}. Supera el máximo desde el ${diaTxt(ex)}. Le falta${nf>1?`n ${nf} francos; el primero`:' un franco'} entre el ${diaTxt(t.s)} y el ${diaTxt(hasta)} (${sem}).`}}
 function tramos(c,n,pr){const out=[];let s=0;for(let d=1;d<=n+1;d++){const v=d<=n?cod(c,d):'F';const lib=descansa(v);if(!lib&&!s)s=d;if(lib&&s){out.push({s,e:d-1,len:d-s+(s===1?pr:0)});s=0}}return out}
-function repararSeg(L,cap,st,n,cnt){const lim=cfg.seg,preV=(c,d)=>{const nx=sumaD(ymd(d),1);return vacOn(c.leg,nx)&&!vacOn(c.leg,ymd(d))};
+function repararSeg(L,cap,st,n,cnt){const lim=cfg.seg,preV=(c,d)=>{const nx=sumaD(ymd(d),1);if(vacOn(c.leg,nx)&&!vacOn(c.leg,ymd(d)))return true;const w=dow(d);if(w!==6&&w!==0)return false;const sd=sabDom(c,n);return w===6?sd.s<=1:sd.d<=1};
  for(let it=0;it<400;it++){let hizo=false;
   for(const c of L){const pr=st[c.leg].pr||0,T=tramos(c,n,pr),malo=T.find(t=>t.len>lim);if(!malo)continue;
    const a=mes.asig[c.leg]||{},maxAct=Math.max(...T.map(t=>t.len));let mejor=null;
@@ -814,13 +820,15 @@ function alertasHTML(R){const out=[];
  const pc=R.cov.falta.length?`<span class="pill r">${R.cov.falta.length} días sin elegir quién cubre · ver "Controles y gasolero"</span>`:'';
 const seg=activos().filter(c=>esConductor(c)&&R.cond[c.leg].mx>cfg.seg);
  const sp=seg.length?` <b style="margin-left:8px">Más de ${cfg.seg} días seguidos:</b>`+seg.flatMap(c=>R.cond[c.leg].runs.map(t=>{const i=segInfo(t);return`<button type="button" class="pill r segp" data-segl="${esc(c.leg)}" data-segs="${t.s}" data-sege="${t.e}" title="${esc(i.largo)}">${esc(c.nom.split(' ').slice(0,2).join(' '))} · ${t.len} días, ${diaTxt(t.s)} al ${diaTxt(t.e)} · falta franco entre ${diaTxt(t.s)} y ${diaTxt(i.hasta)}</button>`})).join(''):'';
+ const nD=dim(),sdf=activos().filter(c=>esConductor(c)&&!c.fijo).map(c=>Object.assign({c},sabDom(c,nD))).filter(x=>!x.s||!x.d);
+ const sdp=sdf.length?` <b style="margin-left:8px">Sin sábado o domingo de franco:</b>`+sdf.map(x=>{const f=[!x.s?'sábado':'',!x.d?'domingo':''].filter(Boolean).join(' ni '),d1=[...Array(nD)].map((_,i)=>i+1).find(d=>dow(d)===(!x.s?6:0));return`<button type="button" class="pill r segp" data-segl="${esc(x.c.leg)}" data-segs="${d1}" data-sege="${d1}" title="${esc(x.c.nom)}: no tiene ningún ${f} de franco este mes. Tiene que tener al menos un sábado y un domingo.">${esc(x.c.nom.split(' ').slice(0,2).join(' '))} · sin ${f}</button>`}).join(''):'';
  const vpf=vacPreFaltas();
  const vpp=vpf.length?` <b style="margin-left:8px">Sin franco antes de vacaciones:</b>`+vpf.map(x=>{const t=`${x.c.nom} sale de vacaciones el ${fmtD(x.v.desde)}: el día anterior (${x.d?diaTxt(x.d):fmtD(x.ant)+', mes anterior'}) tiene que tener franco.`;return x.d?`<button type="button" class="pill r segp" data-segl="${esc(x.c.leg)}" data-segs="${x.d}" data-sege="${x.d}" title="${esc(t)} Tocá para verlo.">${esc(x.c.nom.split(' ').slice(0,2).join(' '))} · vacaciones desde ${fmtD(x.v.desde).slice(0,5)} · falta franco el ${diaTxt(x.d)}</button>`:`<span class="pill r" title="${esc(t)}">${esc(x.c.nom.split(' ').slice(0,2).join(' '))} · vacaciones desde ${fmtD(x.v.desde).slice(0,5)} · falta franco el ${fmtD(x.ant).slice(0,5)} (mes anterior)</span>`}).join(''):'';
  const mas=activos().filter(c=>R.cond[c.leg].fr>(cfg.fpm||6));
  const mp=mas.length?` <b style="margin-left:8px">Más de ${cfg.fpm||6} francos:</b>`+mas.map(c=>`<span class="pill r">${esc(c.nom.split(' ').slice(0,2).join(' '))} (${R.cond[c.leg].fr})</span>`).join(''):'';
- if(!out.length&&!pc&&!sp&&!mp&&!vpp)return'';
- const resumen=[out.length?(dosT?`faltan conductores en ${dias.length} días (${nRes} se cubren con el otro turno${nExt?` · ${nExt} extras`:''})`:`faltan conductores en ${out.length} días`):"",R.cov.falta.length?`${R.cov.falta.length} días de puestos sin cubrir`:"",seg.length?`${seg.length} con más de ${cfg.seg} días seguidos`:"",mas.length?`${mas.length} con más de ${cfg.fpm||6} francos`:"",vpf.length?`${vpf.length} sin franco antes de vacaciones`:""].filter(Boolean).join(" · ");
- return`<details class="alertas" ${innerWidth>900?"open":""}><summary><b>Alertas:</b> ${resumen}</summary><div class="alin">${dosT?tabla:`<b>Faltan conductores:</b>${out.map(a=>`<span class="pill r">${diaTxt(a.d)} · ${esc(a.g.cor)}: ${a.f}</span>`).join('')||'<span class="lbl">ninguno</span>'}`}${pc?` <b style="margin-left:8px">Puestos:</b>${pc}`:''}${sp}${vpp}${mp}</div></details>`}
+ if(!out.length&&!pc&&!sp&&!mp&&!vpp&&!sdp)return'';
+ const resumen=[out.length?(dosT?`faltan conductores en ${dias.length} días (${nRes} se cubren con el otro turno${nExt?` · ${nExt} extras`:''})`:`faltan conductores en ${out.length} días`):"",R.cov.falta.length?`${R.cov.falta.length} días de puestos sin cubrir`:"",seg.length?`${seg.length} con más de ${cfg.seg} días seguidos`:"",mas.length?`${mas.length} con más de ${cfg.fpm||6} francos`:"",vpf.length?`${vpf.length} sin franco antes de vacaciones`:"",sdf.length?`${sdf.length} sin sábado o domingo de franco`:""].filter(Boolean).join(" · ");
+ return`<details class="alertas" ${innerWidth>900?"open":""}><summary><b>Alertas:</b> ${resumen}</summary><div class="alin">${dosT?tabla:`<b>Faltan conductores:</b>${out.map(a=>`<span class="pill r">${diaTxt(a.d)} · ${esc(a.g.cor)}: ${a.f}</span>`).join('')||'<span class="lbl">ninguno</span>'}`}${pc?` <b style="margin-left:8px">Puestos:</b>${pc}`:''}${sp}${sdp}${vpp}${mp}</div></details>`}
 
 function headHTML(n,fs){let h='<thead><tr><th class="nm">Persona</th><th class="fxh">Fijo</th>';
  for(let d=1;d<=n;d++){const tp=tipo(d,fs);h+=`<th class="${tp==='hab'?'':tp}${ymd(d)===HOYF()?' hoy':''}" data-d="${d}" title="${ymd(d)===HOYF()?'Hoy':''}${tp==='fer'?esc(ferNom(ymd(d))):''}">${DL[dow(d)]}<br>${d}</th>`}
