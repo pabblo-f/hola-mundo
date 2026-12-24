@@ -188,6 +188,7 @@ table.g{border-collapse:separate;border-spacing:0;font-size:13px;font-variant-nu
 .g tr.sal td.neg{background:var(--red);color:#fff}
 .g tr.sal td.cero{color:var(--mut)}
 .g tr.sal td.pos{color:var(--ok)}
+.g td.k.vacpre{outline:2px dashed light-dark(#d97706,#fbbf24);outline-offset:-3px}
 .g td.k.segx{position:relative}.g td.k.segx::after{content:'';position:absolute;left:3px;right:3px;bottom:2px;height:3px;border-radius:2px;background:var(--red);pointer-events:none}
 .g td.k.segf{outline:2px solid var(--red);outline-offset:-2px;animation:segp 1s ease-in-out 3}@keyframes segp{50%{outline-color:transparent}}
 @media(prefers-reduced-motion:reduce){.g td.k.segf{animation:none}}
@@ -687,6 +688,9 @@ function repartir(g,R,prev,cnt){
  const avg=L.reduce((a,c)=>a+(prev[c.leg]||0),0)/L.length;
  const fq=g.puesto&&ch[g.fq]?ch[g.fq]:null,fqC=d=>fq?(R.dias[fq.tur]?.[d]?.cupo??0):0;
  const st={};for(const c of L){const r=R.cond[c.leg];st[c.leg]={falt:r.falt,fds:r.fds,prev:(prev[c.leg]||0)-avg,pr:r.prev||0}}
+ /* el día anterior a las vacaciones siempre es franco */
+ {const k=key(),sig=sumaD(ymd(n),1);for(const c of L)for(const v of vacIdx[c.leg]||[]){if(st[c.leg].falt<=0)break;if(!(v.desde.slice(0,7)===k||v.desde===sig))continue;const ant=sumaD(v.desde,-1);if(ant.slice(0,7)!==k||vacOn(c.leg,ant))continue;const d=+ant.slice(8),x=cod(c,d);if(x)continue;
+  (mes.asig[c.leg]??={})[d]='F';if(cap[d]<=0)cnt.f++;cap[d]--;st[c.leg].falt--;cnt.n++;cnt.pv=(cnt.pv||0)+1;if(tipo(d,fs)!=='hab')st[c.leg].fds++}}
  for(const c of L){const pr=st[c.leg].pr;if(!pr||st[c.leg].falt<=0)continue;const lim=Math.max(1,cfg.seg-pr+1),v=d=>vo(c,d);
   let corta=false;for(let d=1;d<=Math.min(lim,n);d++){const x=v(d);if(descansa(x)){corta=true;break}}if(corta)continue;
   let best=0,bs=-1e9;for(let d=1;d<=Math.min(lim,n);d++){if(v(d))continue;const tp=tipo(d,fs);const sc=cap[d]*10+(cfg.fds&&tp!=='hab'&&cap[d]>0?20:0)+d*.1;if(sc>bs){bs=sc;best=d}}
@@ -716,16 +720,20 @@ function repartir(g,R,prev,cnt){
     if(!best)continue;(mes.asig[c.leg]??={})[best]='F';cap[best]--;st[c.leg].falt--;cnt.n++;if(forzar)cnt.f++;if(tipo(best,fs)!=='hab')st[c.leg].fds++;otra=true}}}
  if(!g.puesto)repararSeg(L,cap,st,n,cnt)}
 /* corta tramos de más de cfg.seg días moviendo francos automáticos de la misma persona */
+function vacPreFaltas(soloLeg){const o=[],k=key(),n=dim(),pm=M===1?12:M-1,py=M===1?Y-1:Y,pk=`${py}-${pad(pm)}`,sig=sumaD(ymd(n),1);
+ for(const c of activos()){if(soloLeg&&c.leg!==soloLeg)continue;for(const v of vacIdx[c.leg]||[]){if(!(v.desde.slice(0,7)===k||v.desde===sig))continue;const ant=sumaD(v.desde,-1);if(vacOn(c.leg,ant))continue;
+  let cd=null,d=null;if(ant.slice(0,7)===k){d=+ant.slice(8);cd=cod(c,d)}else if(allMes[pk]){cd=codYM(c,py,pm,+ant.slice(8),allMes[pk].asig||{},{})}else continue;
+  if(esF(cd)||cd==='FE')continue;o.push({c,v,ant,d})}}return o.sort((a,b)=>a.ant.localeCompare(b.ant))}
 function segInfo(t){const lim=cfg.seg||6,n=dim(),ex=Math.max(t.s,t.s+lim-t.pr),hasta=Math.min(ex,t.e),nf=Math.floor(t.len/(lim+1)),lun=x=>Math.max(1,x-((dow(x)+6)%7)),dom=x=>Math.min(n,lun(x)+6);
  const sem=lun(hasta)===lun(t.s)?`semana del ${diaTxt(lun(hasta))} al ${diaTxt(dom(hasta))}`:`semanas del ${diaTxt(lun(t.s))} al ${diaTxt(dom(hasta))}`;
  return{ex,hasta,nf,sem,corto:`${t.len} días seguidos · del ${diaTxt(t.s)} al ${diaTxt(t.e)}`,
   largo:`Trabaja ${t.len} días seguidos${t.pr?` (incluye ${t.pr} del mes anterior)`:''}: del ${diaTxt(t.s)} al ${diaTxt(t.e)}. Supera el máximo desde el ${diaTxt(ex)}. Le falta${nf>1?`n ${nf} francos; el primero`:' un franco'} entre el ${diaTxt(t.s)} y el ${diaTxt(hasta)} (${sem}).`}}
 function tramos(c,n,pr){const out=[];let s=0;for(let d=1;d<=n+1;d++){const v=d<=n?cod(c,d):'F';const lib=descansa(v);if(!lib&&!s)s=d;if(lib&&s){out.push({s,e:d-1,len:d-s+(s===1?pr:0)});s=0}}return out}
-function repararSeg(L,cap,st,n,cnt){const lim=cfg.seg;
+function repararSeg(L,cap,st,n,cnt){const lim=cfg.seg,preV=(c,d)=>{const nx=sumaD(ymd(d),1);return vacOn(c.leg,nx)&&!vacOn(c.leg,ymd(d))};
  for(let it=0;it<400;it++){let hizo=false;
   for(const c of L){const pr=st[c.leg].pr||0,T=tramos(c,n,pr),malo=T.find(t=>t.len>lim);if(!malo)continue;
    const a=mes.asig[c.leg]||{},maxAct=Math.max(...T.map(t=>t.len));let mejor=null;
-   for(const y in a){if(a[y]!=='F')continue;const yd=+y;if(yd>=malo.s&&yd<=malo.e)continue;if((dow(yd)===6&&esF(cod(c,yd+1)))||(dow(yd)===0&&yd>1&&esF(cod(c,yd-1))))continue;
+   for(const y in a){if(a[y]!=='F')continue;const yd=+y;if(yd>=malo.s&&yd<=malo.e)continue;if(preV(c,yd))continue;if((dow(yd)===6&&esF(cod(c,yd+1)))||(dow(yd)===0&&yd>1&&esF(cod(c,yd-1))))continue;
     a[y]='';delete a[y];
     for(let x=malo.s;x<=malo.e;x++){if(cod(c,x)||ferSet().has(ymd(x)))continue;if(findes(c,n)>=1&&armaFinde(c,x))continue;a[x]='F';const m=Math.max(0,...tramos(c,n,pr).map(t=>t.len));delete a[x];
      if(m>=maxAct&&m>lim)continue;const sc=-m*100+(cap[x]>0?30:0)+(cap[yd]>=0?0:15)+cap[x]-Math.abs(x-(malo.s+malo.e)/2)*.1;
@@ -736,7 +744,7 @@ function repararSeg(L,cap,st,n,cnt){const lim=cfg.seg;
  /* segundo intento: reacomodar juntos todos los francos movibles de quien siga pasado */
  const fs=ferSet(),mxT=(c,pr)=>Math.max(0,...tramos(c,n,pr).map(t=>t.len));
  for(const c of L){const pr=st[c.leg].pr||0,antes=mxT(c,pr);if(antes<=lim)continue;const a=mes.asig[c.leg]||{};
-  const mov=Object.keys(a).filter(y=>a[y]==='F').map(Number).filter(y=>!((dow(y)===6&&esF(cod(c,y+1)))||(dow(y)===0&&y>1&&esF(cod(c,y-1)))));if(!mov.length)continue;
+  const mov=Object.keys(a).filter(y=>a[y]==='F').map(Number).filter(y=>!preV(c,y)&&!((dow(y)===6&&esF(cod(c,y+1)))||(dow(y)===0&&y>1&&esF(cod(c,y-1)))));if(!mov.length)continue;
   const bk=clone(a);for(const y of mov)delete a[y];const puestos=[];
   for(let i=0;i<mov.length;i++){const T=tramos(c,n,pr).sort((p,q)=>q.len-p.len);let x=0;
    for(const t of T){let bs=-1e9;const ofs=t.s===1?pr:0,mid=t.s-ofs+(t.len-1)/2;
@@ -758,7 +766,7 @@ async function distribuir(){
  saveMes();render();const R2=calc();
  const exc=activos().filter(c=>esConductor(c)&&!c.fijo&&R2.cond[c.leg].mx>cfg.seg).length;
  const rotv=activos().filter(c=>esConductor(c)&&!c.fijo),conFin=rotv.filter(c=>findes(c,dim())>=1).length;
- toast(`Se asignaron ${cnt.n} francos. ${conFin} de ${rotv.length} rotativos tienen su fin de semana completo.`+(PREV.ok?` Se tuvieron en cuenta los últimos días de ${PREV.nom}${cnt.arr?` (${cnt.arr} conductores necesitaban franco en los primeros días)`:''}.`:` No hay datos de ${PREV.nom||'el mes anterior'} cargados: no se pudo revisar cómo terminó.`)+(exc?` Ojo: ${exc} rotativos siguen con más de ${cfg.seg} días seguidos porque no hay lugar para moverles un franco (ver alertas).`:'')+(cnt.f?` ${cnt.f} fueron a días sin lugar: hay que cubrir ${extrasNetos(R2)} servicios con extras${extrasNetos(R2)<R2.tot.ext?' pasando conductores entre turnos':''} (ver alertas arriba).`:' Todos entraron sin faltantes.'))}
+ toast(`Se asignaron ${cnt.n} francos. ${conFin} de ${rotv.length} rotativos tienen su fin de semana completo.`+(cnt.pv?` A ${cnt.pv} se les puso franco el día antes de las vacaciones.`:'')+(PREV.ok?` Se tuvieron en cuenta los últimos días de ${PREV.nom}${cnt.arr?` (${cnt.arr} conductores necesitaban franco en los primeros días)`:''}.`:` No hay datos de ${PREV.nom||'el mes anterior'} cargados: no se pudo revisar cómo terminó.`)+(exc?` Ojo: ${exc} rotativos siguen con más de ${cfg.seg} días seguidos porque no hay lugar para moverles un franco (ver alertas).`:'')+(cnt.f?` ${cnt.f} fueron a días sin lugar: hay que cubrir ${extrasNetos(R2)} servicios con extras${extrasNetos(R2)<R2.tot.ext?' pasando conductores entre turnos':''} (ver alertas arriba).`:' Todos entraron sin faltantes.'))}
 
 /* ---------- historial ---------- */
 function snap(){hist.push(JSON.stringify(mes));if(hist.length>30)hist.shift()}
@@ -806,11 +814,13 @@ function alertasHTML(R){const out=[];
  const pc=R.cov.falta.length?`<span class="pill r">${R.cov.falta.length} días sin elegir quién cubre · ver "Controles y gasolero"</span>`:'';
 const seg=activos().filter(c=>esConductor(c)&&R.cond[c.leg].mx>cfg.seg);
  const sp=seg.length?` <b style="margin-left:8px">Más de ${cfg.seg} días seguidos:</b>`+seg.flatMap(c=>R.cond[c.leg].runs.map(t=>{const i=segInfo(t);return`<button type="button" class="pill r segp" data-segl="${esc(c.leg)}" data-segs="${t.s}" data-sege="${t.e}" title="${esc(i.largo)}">${esc(c.nom.split(' ').slice(0,2).join(' '))} · ${t.len} días, ${diaTxt(t.s)} al ${diaTxt(t.e)} · falta franco entre ${diaTxt(t.s)} y ${diaTxt(i.hasta)}</button>`})).join(''):'';
+ const vpf=vacPreFaltas();
+ const vpp=vpf.length?` <b style="margin-left:8px">Sin franco antes de vacaciones:</b>`+vpf.map(x=>{const t=`${x.c.nom} sale de vacaciones el ${fmtD(x.v.desde)}: el día anterior (${x.d?diaTxt(x.d):fmtD(x.ant)+', mes anterior'}) tiene que tener franco.`;return x.d?`<button type="button" class="pill r segp" data-segl="${esc(x.c.leg)}" data-segs="${x.d}" data-sege="${x.d}" title="${esc(t)} Tocá para verlo.">${esc(x.c.nom.split(' ').slice(0,2).join(' '))} · vacaciones desde ${fmtD(x.v.desde).slice(0,5)} · falta franco el ${diaTxt(x.d)}</button>`:`<span class="pill r" title="${esc(t)}">${esc(x.c.nom.split(' ').slice(0,2).join(' '))} · vacaciones desde ${fmtD(x.v.desde).slice(0,5)} · falta franco el ${fmtD(x.ant).slice(0,5)} (mes anterior)</span>`}).join(''):'';
  const mas=activos().filter(c=>R.cond[c.leg].fr>(cfg.fpm||6));
  const mp=mas.length?` <b style="margin-left:8px">Más de ${cfg.fpm||6} francos:</b>`+mas.map(c=>`<span class="pill r">${esc(c.nom.split(' ').slice(0,2).join(' '))} (${R.cond[c.leg].fr})</span>`).join(''):'';
- if(!out.length&&!pc&&!sp&&!mp)return'';
- const resumen=[out.length?(dosT?`faltan conductores en ${dias.length} días (${nRes} se cubren con el otro turno${nExt?` · ${nExt} extras`:''})`:`faltan conductores en ${out.length} días`):"",R.cov.falta.length?`${R.cov.falta.length} días de puestos sin cubrir`:"",seg.length?`${seg.length} con más de ${cfg.seg} días seguidos`:"",mas.length?`${mas.length} con más de ${cfg.fpm||6} francos`:""].filter(Boolean).join(" · ");
- return`<details class="alertas" ${innerWidth>900?"open":""}><summary><b>Alertas:</b> ${resumen}</summary><div class="alin">${dosT?tabla:`<b>Faltan conductores:</b>${out.map(a=>`<span class="pill r">${diaTxt(a.d)} · ${esc(a.g.cor)}: ${a.f}</span>`).join('')||'<span class="lbl">ninguno</span>'}`}${pc?` <b style="margin-left:8px">Puestos:</b>${pc}`:''}${sp}${mp}</div></details>`}
+ if(!out.length&&!pc&&!sp&&!mp&&!vpp)return'';
+ const resumen=[out.length?(dosT?`faltan conductores en ${dias.length} días (${nRes} se cubren con el otro turno${nExt?` · ${nExt} extras`:''})`:`faltan conductores en ${out.length} días`):"",R.cov.falta.length?`${R.cov.falta.length} días de puestos sin cubrir`:"",seg.length?`${seg.length} con más de ${cfg.seg} días seguidos`:"",mas.length?`${mas.length} con más de ${cfg.fpm||6} francos`:"",vpf.length?`${vpf.length} sin franco antes de vacaciones`:""].filter(Boolean).join(" · ");
+ return`<details class="alertas" ${innerWidth>900?"open":""}><summary><b>Alertas:</b> ${resumen}</summary><div class="alin">${dosT?tabla:`<b>Faltan conductores:</b>${out.map(a=>`<span class="pill r">${diaTxt(a.d)} · ${esc(a.g.cor)}: ${a.f}</span>`).join('')||'<span class="lbl">ninguno</span>'}`}${pc?` <b style="margin-left:8px">Puestos:</b>${pc}`:''}${sp}${vpp}${mp}</div></details>`}
 
 function headHTML(n,fs){let h='<thead><tr><th class="nm">Persona</th><th class="fxh">Fijo</th>';
  for(let d=1;d<=n;d++){const tp=tipo(d,fs);h+=`<th class="${tp==='hab'?'':tp}${ymd(d)===HOYF()?' hoy':''}" data-d="${d}" title="${ymd(d)===HOYF()?'Hoy':''}${tp==='fer'?esc(ferNom(ymd(d))):''}">${DL[dow(d)]}<br>${d}</th>`}
@@ -1347,7 +1357,8 @@ function abrirVac(anc,leg,d){const r=anc.getBoundingClientRect(),hoy=new Date(),
  if(leg)sl.onchange();else vacInfo();(leg?$('vpCant'):sl).focus()}
 vp.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();vp.hidden=true}if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('vpOk').click()}});
 document.addEventListener('pointerdown',e=>{if(!vp.hidden&&!e.target.closest('#vacPop')&&!e.target.closest('.brush button[data-b="V"]'))vp.hidden=true},true);
-function marcarSeg(){const R=ultR;if(!R)return;for(const t of['grid','gridP']){const g=$(t);if(!g||g.closest('.view')?.hidden)continue;
+function marcarSeg(){const R=ultR;if(!R)return;const VP=vacPreFaltas().filter(x=>x.d);for(const t of['grid','gridP']){const g=$(t);if(!g||g.closest('.view')?.hidden)continue;
+ for(const x of VP){const td=g.querySelector(`td.k[data-l="${CSS.escape(x.c.leg)}"][data-d="${x.d}"]`);if(td){td.classList.add('vacpre');td.title=(td.title?td.title+'\n':'')+`Al otro día sale de vacaciones: este día tiene que tener franco`}}
  for(const[l,k]of Object.entries(R.cond)){if(!k.runs?.length)continue;for(const r of k.runs){const i=segInfo(r);for(let d=i.ex;d<=r.e;d++){const td=g.querySelector(`td.k[data-l="${CSS.escape(l)}"][data-d="${d}"]`);if(td){td.classList.add('segx');td.title=(td.title?td.title+'\n':'')+`Día ${d-r.s+1+r.pr} seguido trabajando: supera el máximo de ${cfg.seg}`}}}}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-segl]');if(!b)return;const l=b.dataset.segl,s0=+b.dataset.segs,e0=+b.dataset.sege;
  let g=$('grid');if(!g.querySelector(`td.k[data-l="${CSS.escape(l)}"]`))g=$('gridP');const vid=g.closest('.view').id.slice(2);if(view!==vid)irA(vid);
@@ -1500,7 +1511,8 @@ $('vLeg').onchange=()=>render();
 function agregarVac(leg,a,b){if(!leg||!a||!b){toast('Elegí la persona y las dos fechas');return false}if(b<a){toast('La fecha "hasta" es anterior a "desde"');return false}
  const sup=(vacIdx[leg]||[]).find(v=>v.desde<=b&&a<=v.hasta);if(sup){toast(`Se superpone con otro período de vacaciones de esa persona (${fmtD(sup.desde)} al ${fmtD(sup.hasta)})`);return false}
  const v={id:uid('v'),leg,desde:a,hasta:b};vacs.push(v);rebuildVac();saveVac(v);render();
- const c=ch[leg],yy=+a.slice(0,4),an=antigAl(c,new Date(yy,11,31)),cor=vacDias(an),t=tomados(leg,yy);toast(an!==null&&t>cor?`Cargado: ${c?.nom||leg}, del ${fmtD(a)} al ${fmtD(b)}. Supera los ${cor} días que le corresponden (lleva ${t}).`:`Cargado: ${c?.nom||leg}, ${diasEntre(a,b)} días, del ${fmtD(a)} al ${fmtD(b)}.`);return true}
+ const c=ch[leg],yy=+a.slice(0,4),an=antigAl(c,new Date(yy,11,31)),cor=vacDias(an),t=tomados(leg,yy);const pre=vacPreFaltas(leg).find(x=>x.v.id===v.id),aviso=pre?` Ojo: el día anterior (${pre.d?diaTxt(pre.d):fmtD(pre.ant)}) no tiene franco y tiene que tenerlo.`:'';
+ toast((an!==null&&t>cor?`Cargado: ${c?.nom||leg}, del ${fmtD(a)} al ${fmtD(b)}. Supera los ${cor} días que le corresponden (lleva ${t}).`:`Cargado: ${c?.nom||leg}, ${diasEntre(a,b)} días, del ${fmtD(a)} al ${fmtD(b)}.`)+aviso);return true}
 $('vAdd').onclick=()=>{const leg=$('vLeg').value,a=$('vDes').value,b=$('vHas').value;if(!agregarVac(leg,a,b))return;$('vDes').value='';$('vHas').value=''};
 $('tVac').addEventListener('click',e=>{const b=e.target.closest('[data-vdel]');if(!b)return;vacs=vacs.filter(v=>v.id!==b.dataset.vdel);rebuildVac();delVac(b.dataset.vdel);render()});
 /* cambios */
