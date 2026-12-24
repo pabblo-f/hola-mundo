@@ -197,7 +197,11 @@ kbd.ak{font:700 10px/1 Manrope,system-ui,sans-serif;margin-left:6px;padding:2px 
 #mkMenu .mkh{font-weight:800;padding:2px 4px 8px}#mkMenu .mks{font-size:12px;color:var(--mut);padding:6px 4px 4px}
 #mkMenu .mkg{display:flex;flex-wrap:wrap;gap:6px}#mkMenu .mki{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;border:1px solid var(--line);background:var(--soft);color:inherit;font:inherit;font-size:14px;cursor:pointer;min-height:0}
 #mkMenu .mki:hover,#mkMenu .mki:focus-visible{border-color:var(--pri);outline:none;background:light-dark(#e8efff,#1f2a48)}#mkMenu .mki.on{border-color:var(--pri);color:var(--pri);font-weight:700}
-#mkInd{position:fixed;left:18px;bottom:18px;z-index:30;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:14px;box-shadow:0 4px 14px #0003;cursor:pointer;max-width:calc(100vw - 180px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mkInd[hidden]{display:none}#mkInd.nada{color:var(--mut);border-style:dashed}
+#mkInd{position:fixed;left:18px;bottom:18px;z-index:30;display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;font:inherit;font-size:14px;box-shadow:0 4px 14px #0003;cursor:pointer;max-width:calc(100vw - 180px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#mkInd[hidden]{display:none}
+#vacPop{position:fixed;z-index:61;width:min(420px,calc(100vw - 16px));background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 36px #0006;padding:14px;display:grid;gap:10px}#vacPop[hidden]{display:none}
+#vacPop label{display:grid;gap:4px;font-size:13px;color:var(--mut)}#vacPop select,#vacPop input{font:inherit;font-size:15px}
+#vacPop .vph{display:flex;justify-content:space-between;align-items:center;font-size:16px}#vacPop .vpr{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#vacPop p{margin:0}#vacPop p:empty{display:none}#vacPop .vpb{display:flex;gap:8px;flex-wrap:wrap}#vacPop .bad{color:var(--red)}#mkInd.nada{color:var(--mut);border-style:dashed}
 @media(max-width:600px){#mkInd .lbl{display:none}kbd.ak{display:none}}
 .gw::-webkit-scrollbar{width:14px;height:14px}.gw::-webkit-scrollbar-thumb{background:light-dark(#b4c0d6,#45536f);border-radius:8px;border:3px solid var(--card)}.gw::-webkit-scrollbar-thumb:hover{background:light-dark(#8e9dba,#5d6d8f)}.gw::-webkit-scrollbar-corner{background:var(--card)}
 .gw.corta{height:auto;max-height:calc(100dvh - 16px)}
@@ -1324,6 +1328,25 @@ $('fTur').onclick=e=>{const b=e.target.closest('button');if(!b)return;fT=b.datas
 $('svLine').onclick=e=>{if(e.target.id==='svEdit')irA('serv')};
 $('q').oninput=e=>{q=e.target.value;render()};
 const RECI=[];let ultR=null;
+const vp=document.createElement('div');vp.id='vacPop';vp.hidden=true;vp.setAttribute('role','dialog');vp.setAttribute('aria-label','Cargar vacaciones');document.body.append(vp);
+const sumaD=(a,n)=>{const d=new Date(a+'T12:00');d.setDate(d.getDate()+n);return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+function vacInfo(){const leg=$('vpLeg').value,a=$('vpDes').value,n=Math.max(1,parseInt($('vpCant').value)||0),b=a?sumaD(a,n-1):'';$('vpHasta').textContent=b?`Último día de vacaciones: ${fmtD(b)} · vuelve a trabajar el ${fmtD(sumaD(b,1))}`:'';
+ const c=ch[leg];if(!c||!a){$('vpInfo').textContent='';return}const yy=+a.slice(0,4),an=antigAl(c,new Date(yy,11,31)),cor=vacDias(an),t=tomados(leg,yy),q=cor-t;
+ $('vpInfo').innerHTML=an===null?'Sin fecha de ingreso cargada: no se puede calcular cuántos días le corresponden.':`Le corresponden <b>${cor}</b> días en ${yy} · ya tomó <b>${t}</b> · le quedan <b class="${n>q?'bad':''}">${Math.max(0,q)}</b>`+(n>q?` <span class="bad">(con ${n} se pasa)</span>`:'')}
+function abrirVac(anc,leg,d){const r=anc.getBoundingClientRect(),hoy=new Date(),defD=d?ymd(d):(Y===hoy.getFullYear()&&M===hoy.getMonth()+1?ymd(hoy.getDate()):ymd(1));
+ vp.innerHTML=`<div class="vph"><b>Cargar vacaciones</b><button type="button" class="x" id="vpX" aria-label="Cerrar">✕</button></div>
+ <label>Conductor<select id="vpLeg">${optsPersonas(leg||'')}</select></label>
+ <div class="vpr"><label>Fecha de salida<input type="date" id="vpDes" value="${defD}"></label><label>Cantidad de días<input type="number" id="vpCant" min="1" max="60" value="14"></label></div>
+ <p id="vpHasta" class="lbl"></p><p id="vpInfo" class="lbl"></p>
+ <div class="vpb"><button type="button" class="pri" id="vpOk">Cargar vacaciones</button><button type="button" id="vpMano">Marcar a mano en la planilla</button></div>`;
+ vp.hidden=false;const w=vp.getBoundingClientRect();vp.style.left=Math.max(8,Math.min(r.left,innerWidth-w.width-8))+'px';vp.style.top=(r.bottom+w.height+8<innerHeight?r.bottom+6:Math.max(8,r.top-w.height-6))+'px';
+ const sl=$('vpLeg');if(!leg)sl.insertAdjacentHTML('afterbegin','<option value="" selected>Elegí un conductor…</option>');
+ sl.onchange=()=>{const c=ch[sl.value];if(c){const a=$('vpDes').value||defD,yy=+a.slice(0,4),an=antigAl(c,new Date(yy,11,31)),q=vacDias(an)-tomados(c.leg,yy);if(an!==null&&q>0)$('vpCant').value=q}vacInfo()};
+ $('vpDes').oninput=vacInfo;$('vpCant').oninput=vacInfo;$('vpX').onclick=()=>vp.hidden=true;$('vpMano').onclick=()=>{vp.hidden=true;toast('Marcador: Vacaciones. Tocá los días en la planilla.')};
+ $('vpOk').onclick=()=>{const l=$('vpLeg').value,a=$('vpDes').value,n=parseInt($('vpCant').value)||0;if(!l)return toast('Elegí el conductor');if(!a)return toast('Poné la fecha de salida');if(n<1)return toast('Poné la cantidad de días');if(agregarVac(l,a,sumaD(a,n-1)))vp.hidden=true};
+ if(leg)sl.onchange();else vacInfo();(leg?$('vpCant'):sl).focus()}
+vp.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();vp.hidden=true}if(e.key==='Enter'&&e.target.tagName!=='BUTTON'){e.preventDefault();$('vpOk').click()}});
+document.addEventListener('pointerdown',e=>{if(!vp.hidden&&!e.target.closest('#vacPop')&&!e.target.closest('.brush button[data-b="V"]'))vp.hidden=true},true);
 function marcarSeg(){const R=ultR;if(!R)return;for(const t of['grid','gridP']){const g=$(t);if(!g||g.closest('.view')?.hidden)continue;
  for(const[l,k]of Object.entries(R.cond)){if(!k.runs?.length)continue;for(const r of k.runs){const i=segInfo(r);for(let d=i.ex;d<=r.e;d++){const td=g.querySelector(`td.k[data-l="${CSS.escape(l)}"][data-d="${d}"]`);if(td){td.classList.add('segx');td.title=(td.title?td.title+'\n':'')+`Día ${d-r.s+1+r.pr} seguido trabajando: supera el máximo de ${cfg.seg}`}}}}}}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-segl]');if(!b)return;const l=b.dataset.segl,s0=+b.dataset.segs,e0=+b.dataset.sege;
@@ -1331,7 +1354,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-segl]');if
  requestAnimationFrame(()=>{const tds=[];for(let d=s0;d<=e0;d++){const td=g.querySelector(`td.k[data-l="${CSS.escape(l)}"][data-d="${d}"]`);if(td)tds.push(td)}if(!tds.length)return;
   tds[0].closest('tr').scrollIntoView({block:'center'});tds[0].scrollIntoView({block:'nearest',inline:'center'});tds.forEach(td=>td.classList.add('segf'));setTimeout(()=>tds.forEach(td=>td.classList.remove('segf')),4000)})});
 function setBrush(b){brush=b;document.querySelectorAll('.brush button').forEach(x=>x.setAttribute('aria-pressed',x.dataset.b===brush));const i=RECI.indexOf(b);if(i>=0)RECI.splice(i,1);RECI.unshift(b);RECI.length=Math.min(RECI.length,5);mkInd()}
-document.querySelectorAll('.brush').forEach(br=>br.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.blur();setBrush(b.dataset.b)});
+document.querySelectorAll('.brush').forEach(br=>br.onclick=e=>{const b=e.target.closest('button');if(!b)return;b.blur();setBrush(b.dataset.b);if(b.dataset.b==='V'){if(vp.hidden)abrirVac(b);else vp.hidden=true}});
 /* atajos de teclado y menú rápido de marcadores */
 const ATAJO={f:'FM',v:'V',l:'LO',e:'E',p:'A',a:'AU',s:'SUS',d:'DG',r:'FE',t:'TF',o:'AOA',delete:'X',backspace:'X'};
 const vistaBr=()=>document.querySelector('.view:not([hidden]) .brush');
@@ -1348,18 +1371,18 @@ function mkInd(){const v=document.querySelector('.view:not([hidden])');const on=
  if(!brush){mkI.classList.add('nada');mkI.innerHTML=`<span class="sw" style="background:transparent;border:1px dashed var(--mut)"></span><b>Sin marcador</b><span class="lbl"> · elegí uno con una letra o clic derecho</span>`;return}mkI.classList.remove('nada');
  const x=vistaBr()?.querySelector(`button[data-b="${CSS.escape(brush)}"] .sw`);mkI.innerHTML=`<span class="sw" style="${x?x.getAttribute('style'):'background:var(--line)'}"></span>Marcando: <b>${esc(nomB(brush))}</b><span class="lbl"> · clic derecho en un día para cambiar</span>`}
 function mkCerrar(){mk.hidden=true;mk._td=null}
-function mkAbrir(x,y,td){const br=vistaBr();if(!br)return;mk._td=td;
+function mkAbrir(x,y,td){const br=vistaBr();if(!br)return;mk._td=td;mk._t=Date.now();
  const bs=[...br.querySelectorAll('button[data-b]')];const item=b=>{const c=b.cloneNode(true);c.removeAttribute('aria-pressed');c.className='mki'+(b.dataset.b===brush?' on':'');c.setAttribute('role','menuitem');return c.outerHTML};
  const rec=RECI.filter(r=>r!==brush&&bs.some(b=>b.dataset.b===r)).slice(0,4).map(r=>bs.find(b=>b.dataset.b===r));
  mk.innerHTML=(td?`<div class="mkh">${esc(ch[td.dataset.l]?.nom||'')} · ${diaTxt(+td.dataset.d)}</div>`:'<div class="mkh">Elegí el marcador</div>')+(rec.length?`<div class="mks">Últimos usados</div><div class="mkg">${rec.map(item).join('')}</div><div class="mks">Todos</div>`:'')+`<div class="mkg">${bs.map(item).join('')}</div>`;
  mk.hidden=false;const r=mk.getBoundingClientRect();mk.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';mk.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';mk.querySelector('.mki')?.focus()}
 mk.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const td=mk._td,code=b.dataset.b;mkCerrar();setBrush(code);
  if(!td||!document.body.contains(td)){toast(`Marcador: ${nomB(code)}`);return}
- ponerCur(td);sucio('mes');if(['FP','K214','KUTA'].includes(code))return unico(td);snap();touched=false;paint(td,false);if(touched)saveMes();else hist.pop();render()});
+ if(code==='V'){abrirVac(td,td.dataset.l,+td.dataset.d);return}ponerCur(td);sucio('mes');if(['FP','K214','KUTA'].includes(code))return unico(td);snap();touched=false;paint(td,false);if(touched)saveMes();else hist.pop();render()});
 document.addEventListener('contextmenu',e=>{const td=e.target.closest('table.g td.k');if(!td)return;e.preventDefault();finPintar();mkAbrir(e.clientX,e.clientY,td)});
 mkI.onclick=()=>{const r=mkI.getBoundingClientRect();mkAbrir(r.left,r.top-10,null)};
 document.addEventListener('pointerdown',e=>{if(!mk.hidden&&!e.target.closest('#mkMenu')&&e.target!==mkI)mkCerrar()},true);
-addEventListener('scroll',()=>{if(!mk.hidden)mkCerrar()},{capture:true,passive:true});
+addEventListener('scroll',e=>{if(!mk.hidden&&Date.now()-(mk._t||0)>400&&!e.target.closest?.('#mkMenu'))mkCerrar()},{capture:true,passive:true});
 mk.addEventListener('keydown',e=>{const it=[...mk.querySelectorAll('.mki')],i=it.indexOf(document.activeElement);if(e.key==='ArrowDown'||e.key==='ArrowRight'){e.preventDefault();it[(i+1)%it.length]?.focus()}else if(e.key==='ArrowUp'||e.key==='ArrowLeft'){e.preventDefault();it[(i-1+it.length)%it.length]?.focus()}else if(e.key==='Escape'){e.stopPropagation();mkCerrar()}});
 /* pintar */
 let painting=false,touched=false,pCell=null;
@@ -1474,10 +1497,11 @@ $('nOk').onclick=()=>{const leg=$('nLeg').value.trim(),nom=$('nNom').value.trim(
  const c={leg,nom,tur:$('nTur').value,fijo:$('nFijo').value,ing:$('nIng').value,ord:999,act:true};ch[leg]=c;saveCh(c);$('dlgC').close();render();toast(`${nom} agregado a ${grp(c.tur)?.nom||''}`)};
 /* vacaciones */
 $('vLeg').onchange=()=>render();
-$('vAdd').onclick=()=>{const leg=$('vLeg').value,a=$('vDes').value,b=$('vHas').value;if(!leg||!a||!b)return toast('Elegí la persona y las dos fechas');if(b<a)return toast('La fecha "hasta" es anterior a "desde"');
- if((vacIdx[leg]||[]).find(v=>v.desde<=b&&a<=v.hasta))return toast('Se superpone con otro período de vacaciones de esa persona');
- const v={id:uid('v'),leg,desde:a,hasta:b};vacs.push(v);rebuildVac();saveVac(v);$('vDes').value='';$('vHas').value='';render();
- const c=ch[leg],yy=+a.slice(0,4),an=antigAl(c,new Date(yy,11,31)),cor=vacDias(an),t=tomados(leg,yy);toast(an!==null&&t>cor?`Cargado. Supera los ${cor} días que le corresponden (lleva ${t}).`:`Cargado: ${diasEntre(a,b)} días.`)};
+function agregarVac(leg,a,b){if(!leg||!a||!b){toast('Elegí la persona y las dos fechas');return false}if(b<a){toast('La fecha "hasta" es anterior a "desde"');return false}
+ const sup=(vacIdx[leg]||[]).find(v=>v.desde<=b&&a<=v.hasta);if(sup){toast(`Se superpone con otro período de vacaciones de esa persona (${fmtD(sup.desde)} al ${fmtD(sup.hasta)})`);return false}
+ const v={id:uid('v'),leg,desde:a,hasta:b};vacs.push(v);rebuildVac();saveVac(v);render();
+ const c=ch[leg],yy=+a.slice(0,4),an=antigAl(c,new Date(yy,11,31)),cor=vacDias(an),t=tomados(leg,yy);toast(an!==null&&t>cor?`Cargado: ${c?.nom||leg}, del ${fmtD(a)} al ${fmtD(b)}. Supera los ${cor} días que le corresponden (lleva ${t}).`:`Cargado: ${c?.nom||leg}, ${diasEntre(a,b)} días, del ${fmtD(a)} al ${fmtD(b)}.`);return true}
+$('vAdd').onclick=()=>{const leg=$('vLeg').value,a=$('vDes').value,b=$('vHas').value;if(!agregarVac(leg,a,b))return;$('vDes').value='';$('vHas').value=''};
 $('tVac').addEventListener('click',e=>{const b=e.target.closest('[data-vdel]');if(!b)return;vacs=vacs.filter(v=>v.id!==b.dataset.vdel);rebuildVac();delVac(b.dataset.vdel);render()});
 /* cambios */
 for(const id of['cbTipo','cbA','cbB'])$(id).addEventListener('change',()=>renderCamb());
