@@ -248,16 +248,16 @@
         </div>
       </div>
 
-      <div class="overflow-x-auto">
+      <div id="historyScroll" class="overflow-auto max-h-96">
         <table class="w-full text-left border-collapse">
-          <thead>
+          <thead class="sticky top-0">
             <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
-              <th class="py-3 px-4 font-bold">Interno</th>
-              <th class="py-3 px-4 font-bold">Motivo / Falla</th>
-              <th class="py-3 px-4 font-bold">Ingreso a Taller</th>
-              <th class="py-3 px-4 font-bold">Alta / Salida</th>
-              <th class="py-3 px-4 font-bold">Duración</th>
-              <th class="py-3 px-4 font-bold">Estado</th>
+              <th class="py-2 px-4 font-bold">Interno</th>
+              <th class="py-2 px-4 font-bold">Motivo / Falla</th>
+              <th class="py-2 px-4 font-bold">Ingreso a Taller</th>
+              <th class="py-2 px-4 font-bold">Alta / Salida</th>
+              <th class="py-2 px-4 font-bold">Duración</th>
+              <th class="py-2 px-4 font-bold">Estado</th>
             </tr>
           </thead>
           <tbody id="historyTableBody" class="divide-y divide-slate-200 text-sm">
@@ -265,6 +265,7 @@
           </tbody>
         </table>
       </div>
+      <button id="historyToggle" onclick="toggleHistory()" class="hidden w-full py-2.5 text-xs font-bold text-blue-700 hover:bg-slate-50 border-t border-slate-200 transition cursor-pointer"></button>
     </section>
 
   </main>
@@ -1626,7 +1627,20 @@
       `;
     }
 
+    const HISTORY_PREVIEW = 5;
+    let historyExpanded = false;
+
+    function toggleHistory() {
+      historyExpanded = !historyExpanded;
+      renderHistoryTable();
+      document.getElementById("historyScroll").scrollTop = 0;
+    }
+
     function renderHistoryTable() {
+      const toggle = document.getElementById("historyToggle");
+      const total = workshopHistory.length;
+      toggle.classList.toggle("hidden", total <= HISTORY_PREVIEW);
+      toggle.textContent = historyExpanded ? "Ver menos" : `Ver las ${total} paradas`;
       const tbody = document.getElementById("historyTableBody");
 
       if (workshopHistory.length === 0) {
@@ -1640,28 +1654,28 @@
         return;
       }
 
-      tbody.innerHTML = workshopHistory.map(rec => {
+      tbody.innerHTML = (historyExpanded ? workshopHistory : workshopHistory.slice(0, HISTORY_PREVIEW)).map(rec => {
         const isClosed = rec.status === "liberado";
         const duration = calculateDuration(rec.stoppedAt, rec.releasedAt);
 
         return `
           <tr class="hover:bg-slate-50 transition">
-            <td class="py-3 px-4 font-extrabold text-slate-900 whitespace-nowrap">
+            <td class="py-1.5 px-4 font-extrabold text-slate-900 whitespace-nowrap">
               <span class="text-xs font-semibold text-slate-400 mr-1">#${rec.pos}</span> Int. ${formatInternoLabel(rec.interno)}
             </td>
-            <td class="py-3 px-4 text-slate-700 max-w-xs truncate" title="${escapeHtml(rec.reason)}">
+            <td class="py-1.5 px-4 text-slate-700 max-w-xs truncate" title="${escapeHtml(rec.reason)}">
               ${escapeHtml(rec.reason)}
             </td>
-            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap font-medium">
+            <td class="py-1.5 px-4 text-xs text-slate-600 whitespace-nowrap font-medium">
               ${formatDateTime(rec.stoppedAt)}
             </td>
-            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap font-medium">
+            <td class="py-1.5 px-4 text-xs text-slate-600 whitespace-nowrap font-medium">
               ${rec.releasedAt ? formatDateTime(rec.releasedAt) : '<span class="text-rose-600 font-bold">Pendiente</span>'}
             </td>
-            <td class="py-3 px-4 text-xs font-bold text-slate-700 whitespace-nowrap">
+            <td class="py-1.5 px-4 text-xs font-bold text-slate-700 whitespace-nowrap">
               ${duration}
             </td>
-            <td class="py-3 px-4 whitespace-nowrap">
+            <td class="py-1.5 px-4 whitespace-nowrap">
               ${isClosed
                 ? '<span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-check"></i> Liberado</span>'
                 : '<span class="inline-flex items-center gap-1 text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-wrench"></i> En Taller</span>'
@@ -1806,6 +1820,7 @@
       confirmSendToWorkshop,
       releaseFromWorkshop,
       clearSearch,
+      toggleHistory,
       renderAvailableFleet
     });
 
