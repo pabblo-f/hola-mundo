@@ -6,6 +6,8 @@
   <title>Control de Flota - Transporte La Unión</title>
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Datos compartidos (Supabase) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
   <!-- FontAwesome Icons -->
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
   <!-- Fuente Inter -->
@@ -33,7 +35,7 @@
       <div class="flex flex-wrap items-center gap-2">
         <div id="syncStatusBadge" class="flex items-center gap-1.5 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-emerald-400">
           <i class="fa-solid fa-cloud-arrow-up"></i>
-          <span>Sincronizado en vivo</span>
+          <span>Conectando...</span>
         </div>
         <button onclick="openDriveConfigModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-amber-300 transition cursor-pointer" title="Configurar guardado automático en Google Sheets / Drive">
           <i class="fa-brands fa-google-drive"></i>
@@ -47,6 +49,9 @@
           <i class="fa-regular fa-clock text-blue-400"></i>
           <span id="liveClock">--:--:--</span>
         </div>
+        <button id="logoutBtn" onclick="cerrarSesion()" class="hidden bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-slate-300 transition cursor-pointer" title="Cerrar sesión en este dispositivo">
+          Salir
+        </button>
       </div>
     </div>
   </header>
@@ -401,7 +406,7 @@
       </div>
       <div class="p-5 space-y-4">
         <p class="text-xs text-slate-600 leading-relaxed">
-          En cada reinicio diario (<strong>00:00 hs</strong>), el historial de taller se exporta automáticamente. Si pegás la URL de tu <strong>Web App de Google Apps Script</strong>, se guardará directo en tu Hoja de Google en Drive; si lo dejás vacío, se descargará un archivo compatible con Hojas de Google en el dispositivo.
+          En cada reinicio diario (<strong>00:00 hs</strong>), el historial de taller se exporta automáticamente. Si pegás la URL de tu <strong>Web App de Google Apps Script</strong>, se guardará directo en tu Hoja de Google en Drive; si lo dejás vacío, se descargará un archivo compatible con Hojas de Google en el dispositivo. El vínculo se guarda una sola vez y vale para todos los dispositivos.
         </p>
 
         <div>
@@ -438,14 +443,31 @@
     </div>
   </div>
 
+  <!-- INGRESO (misma cuenta que la app de francos) -->
+  <div id="loginModal" class="hidden fixed inset-0 bg-slate-900 z-40 flex items-center justify-center p-4">
+    <form onsubmit="entrar(event)" class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
+      <div>
+        <h2 class="font-extrabold text-lg text-slate-900">Control Operativo de Flota</h2>
+        <p class="text-sm text-slate-600 mt-1">Entrá con la misma cuenta que usás en la app de francos.</p>
+      </div>
+      <div>
+        <label for="loginEmail" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Email</label>
+        <input id="loginEmail" type="email" autocomplete="username" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label for="loginPass" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Contraseña</label>
+        <input id="loginPass" type="password" autocomplete="current-password" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <p id="loginMsg" role="alert" class="text-sm font-semibold text-rose-700"></p>
+      <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition cursor-pointer">Entrar</button>
+      <button type="button" onclick="crearCuenta()" class="w-full py-2 text-sm font-semibold text-blue-700 hover:underline cursor-pointer">Crear cuenta</button>
+    </form>
+  </div>
+
   <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
 
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
-
     // =========================================================================
     // 1. LISTA MAESTRA DE INTERNOS Y UNIDADES DADAS DE BAJA BASE
     // =========================================================================
@@ -505,12 +527,17 @@
     let selectedBusForWorkshop = null;
     let selectedBusForWork = null;
 
-    // Variables de sincronización en la nube (Firestore)
-    let db = null;
-    let auth = null;
-    let cloudDocRef = null;
-    let cloudReady = false;
-    let isApplyingCloudUpdate = false;
+    // Sincronización entre dispositivos (Supabase)
+    const SB_URL = "https://zqgnlwgdmmzfqfrweikw.supabase.co";
+    const SB_KEY = "sb_publishable_YeNETar_Wdxm0waBt4HqxQ_QbdwIhAk"; // clave pública: los permisos los controla el servidor
+    const SB_ROW = "202";
+    const STORAGE_KEY_BASE = "la_union_flota_base_v1";
+    let sb = null;
+    let sessionActive = false;
+    let baseState = null;      // último estado confirmado por el servidor
+    let syncing = false;
+    let syncAgain = false;
+    let lastSyncAt = 0;
 
     function buildDefaultFleet() {
       return INITIAL_BUSES.map(b => ({
@@ -580,90 +607,203 @@
       badge.innerHTML = `<i class="fa-solid ${icons[state] || icons.online}"></i><span>${label}</span>`;
     }
 
-    async function initCloudSync() {
+    const clone = (o) => JSON.parse(JSON.stringify(o));
+    const canon = (o) => JSON.stringify(Object.entries(o).sort((a, b) => (a[0] < b[0] ? -1 : 1)));
+    const currentState = () => clone({ fleet, workshopHistory, activeDayKey, googleDriveScriptUrl });
+
+    // Une dos listas por clave: lo que cambió acá (respecto de "base") gana; el resto queda como en el servidor
+    function mergeList(base, mine, server, key) {
+      const index = (list) => new Map(list.map(x => [x[key], x]));
+      const b = index(base), m = index(mine), out = index(server);
+      m.forEach((x, k) => { if (!b.has(k) || canon(b.get(k)) !== canon(x)) out.set(k, x); });
+      b.forEach((x, k) => { if (!m.has(k)) out.delete(k); });
+      return [...out.values()];
+    }
+
+    function mergeState(base, mine, server) {
+      return clone({
+        fleet: mergeList(base.fleet, mine.fleet, server.fleet, "pos").sort((a, b) => a.pos - b.pos),
+        workshopHistory: mergeList(base.workshopHistory, mine.workshopHistory, server.workshopHistory, "id")
+          .sort((a, b) => (a.stoppedAt < b.stoppedAt ? 1 : a.stoppedAt > b.stoppedAt ? -1 : 0)),
+        activeDayKey: server.activeDayKey,
+        googleDriveScriptUrl: mine.googleDriveScriptUrl !== base.googleDriveScriptUrl ? mine.googleDriveScriptUrl : (server.googleDriveScriptUrl || "")
+      });
+    }
+
+    function sameState(a, b) {
+      const text = (s) => JSON.stringify([s.fleet.map(canon), s.workshopHistory.map(canon), s.activeDayKey, s.googleDriveScriptUrl || ""]);
+      return text(a) === text(b);
+    }
+
+    // Primera vez en este navegador: se suma lo que ya se hubiera cargado acá, sin duplicar coches que ya figuran en taller
+    function prepareFirstMerge(server) {
+      const inShop = new Set(server.fleet.filter(b => b.status === "taller").map(b => b.pos));
+      const defaults = buildDefaultFleet();
+      fleet = fleet.map(b => inShop.has(b.pos) ? defaults.find(d => d.pos === b.pos) || b : b);
+      workshopHistory = workshopHistory.filter(r => !(r.status === "en_taller" && inShop.has(r.pos)));
+      return { fleet: defaults, workshopHistory: [], activeDayKey: server.activeDayKey, googleDriveScriptUrl: "" };
+    }
+
+    function resetForNewDay(targetFleet) {
+      targetFleet.forEach(bus => {
+        if (bus.status === "taller") return;
+        bus.serviceEndAt = null;
+        bus.serviceNote = "";
+        bus.status = DEFAULT_DECOMMISSIONED_SET.has(bus.interno) ? "baja" : "disponible";
+      });
+    }
+
+    function persistLocal() {
+      localStorage.setItem(STORAGE_KEY_FLEET, JSON.stringify(fleet));
+      localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(workshopHistory));
+      localStorage.setItem(STORAGE_KEY_DAY, activeDayKey);
+      localStorage.setItem(STORAGE_KEY_DRIVE_URL, googleDriveScriptUrl);
+      if (baseState) localStorage.setItem(STORAGE_KEY_BASE, JSON.stringify(baseState));
+    }
+
+    async function syncCloud() {
+      if (!sb || !sessionActive) return;
+      if (syncing) { syncAgain = true; return; }
+      syncing = true;
+      syncAgain = false;
+      lastSyncAt = Date.now();
       try {
-        if (typeof __firebase_config === "undefined") {
-          updateSyncStatusBadge("local", "Modo Local");
-          return;
+        for (let attempt = 0; ; attempt++) {
+          const { data: row, error } = await sb.from("flota_estado").select("data,version").eq("id", SB_ROW).maybeSingle();
+          if (error) throw error;
+          if (!row) { await denyAccess(); return; }
+
+          const server = row.data;
+          if (!baseState) baseState = prepareFirstMerge(server);
+          const sent = currentState();
+          const merged = mergeState(baseState, sent, server);
+
+          // Cambio de jornada: un solo dispositivo logra guardar esta versión, y solo ese manda el respaldo a Drive
+          const today = getTodayDateKey();
+          const closedDay = merged.activeDayKey < today ? merged.activeDayKey : null;
+          if (closedDay) {
+            resetForNewDay(merged.fleet);
+            merged.activeDayKey = today;
+          }
+
+          if (!sameState(merged, server)) {
+            updateSyncStatusBadge("syncing", "Guardando...");
+            const { data: saved, error: saveError } = await sb.from("flota_estado")
+              .update({ data: merged, version: row.version + 1, updated_at: new Date().toISOString() })
+              .eq("id", SB_ROW).eq("version", row.version).select("version");
+            if (saveError) throw saveError;
+            if (!saved.length) {               // otro dispositivo guardó primero: releer y volver a unir
+              if (attempt >= 7) throw new Error("Demasiados cambios simultáneos");
+              await new Promise(ok => setTimeout(ok, 100 + Math.random() * 300));
+              continue;
+            }
+          }
+
+          // Conserva lo que se haya tocado en pantalla mientras se guardaba
+          const now = currentState();
+          const next = mergeState(sent, now, merged);
+          const changedMeanwhile = !sameState(next, merged);
+          const screenChanged = !sameState(next, now);
+          fleet = next.fleet;
+          workshopHistory = next.workshopHistory;
+          activeDayKey = next.activeDayKey;
+          googleDriveScriptUrl = next.googleDriveScriptUrl;
+          baseState = merged;
+          persistLocal();
+          if (screenChanged) renderAll();
+          updateSyncStatusBadge("online", "Compartido en vivo");
+          if (changedMeanwhile) syncAgain = true;
+
+          if (closedDay) {
+            syncWorkshopToGoogleDrive(false, closedDay);
+            showToast("Reinicio diario (00:00 hs) realizado.", "info");
+          }
+          break;
         }
-        const appId = typeof __app_id !== "undefined" ? __app_id : "la-union-flota-202";
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        auth = getAuth(app);
-        db = getFirestore(app);
-
-        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
-          await signInWithCustomToken(auth, __initial_auth_token);
-        } else {
-          await signInAnonymously(auth);
-        }
-
-        if (!auth.currentUser) return;
-
-        cloudDocRef = doc(db, "artifacts", appId, "public", "data", "flota_operativa", "estado_actual");
-        cloudReady = true;
-        updateSyncStatusBadge("online", "Multi-dispositivo activo");
-
-        onSnapshot(cloudDocRef, (snapshot) => {
-          if (!snapshot.exists()) {
-            pushStateToCloud();
-            return;
-          }
-          const data = snapshot.data();
-          if (!data || !Array.isArray(data.fleet)) return;
-
-          isApplyingCloudUpdate = true;
-          fleet = data.fleet;
-          workshopHistory = Array.isArray(data.workshopHistory) ? data.workshopHistory : [];
-          const migratedFromCloud = applyInternoMigrations(fleet, workshopHistory);
-          activeDayKey = data.activeDayKey || getTodayDateKey();
-          if (data.googleDriveScriptUrl !== undefined && data.googleDriveScriptUrl !== googleDriveScriptUrl) {
-            googleDriveScriptUrl = data.googleDriveScriptUrl;
-            localStorage.setItem(STORAGE_KEY_DRIVE_URL, googleDriveScriptUrl);
-          }
-
-          localStorage.setItem(STORAGE_KEY_FLEET, JSON.stringify(fleet));
-          localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(workshopHistory));
-          localStorage.setItem(STORAGE_KEY_DAY, activeDayKey);
-
-          const todayKey = getTodayDateKey();
-          if (activeDayKey !== todayKey) {
-            isApplyingCloudUpdate = false;
-            performDailyReset(todayKey, true);
-            return;
-          }
-
-          renderAll();
-          isApplyingCloudUpdate = false;
-          if (migratedFromCloud) {
-            pushStateToCloud();
-          }
-        }, (err) => {
-          console.error("Error de sincronización en vivo:", err);
-          updateSyncStatusBadge("local", "Sin conexión nube");
-        });
       } catch (e) {
-        console.error("No se pudo iniciar la nube:", e);
-        updateSyncStatusBadge("local", "Modo Local");
+        console.error("Error al sincronizar:", e);
+        updateSyncStatusBadge("local", "Sin conexión: guardado acá");
+      } finally {
+        syncing = false;
+        if (syncAgain) syncCloud();
       }
     }
 
-    async function pushStateToCloud() {
-      if (!cloudReady || !cloudDocRef || !auth?.currentUser || isApplyingCloudUpdate) return;
+    function pushStateToCloud() { syncCloud(); }
+
+    // --- Ingreso ---
+    function showLogin(message = "") {
+      sessionActive = false;
+      document.getElementById("loginMsg").textContent = message;
+      document.getElementById("loginModal").classList.remove("hidden");
+      document.getElementById("logoutBtn").classList.add("hidden");
+    }
+
+    async function denyAccess() {
+      const { data } = await sb.auth.getSession();
+      const email = data.session?.user?.email || "";
+      await sb.auth.signOut({ scope: "local" });
+      showLogin(`La cuenta ${email} todavía no tiene permiso para esta app. Pedile a Pablo que la habilite.`);
+    }
+
+    function startSession() {
+      sessionActive = true;
+      document.getElementById("loginModal").classList.add("hidden");
+      document.getElementById("logoutBtn").classList.remove("hidden");
+      return syncCloud();
+    }
+
+    function authMessage(error) {
+      const m = String(error?.message || error);
+      if (/invalid login/i.test(m)) return "Email o contraseña incorrectos.";
+      if (/not confirmed/i.test(m)) return "Falta confirmar tu email: buscá el correo de confirmación, también en spam.";
+      if (/already registered/i.test(m)) return "Esa cuenta ya existe: tocá Entrar.";
+      if (/password should be/i.test(m)) return "La contraseña es muy corta: usá al menos 6 caracteres.";
+      if (/rate limit/i.test(m)) return "Hubo muchos intentos. Esperá unos minutos y probá de nuevo.";
+      return "No se pudo conectar. Revisá internet y probá de nuevo.";
+    }
+
+    async function authenticate(create) {
+      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
+      const password = document.getElementById("loginPass").value;
+      const msg = document.getElementById("loginMsg");
+      if (!email || !password) { msg.textContent = "Completá email y contraseña."; return; }
+      msg.textContent = "Un momento...";
       try {
-        updateSyncStatusBadge("syncing", "Guardando...");
-        await setDoc(cloudDocRef, {
-          fleet,
-          workshopHistory,
-          activeDayKey,
-          googleDriveScriptUrl,
-          updatedAt: new Date().toISOString()
-        });
-        updateSyncStatusBadge("online", "Multi-dispositivo activo");
+        const { data, error } = create
+          ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
+          : await sb.auth.signInWithPassword({ email, password });
+        if (error) { msg.textContent = authMessage(error); return; }
+        if (!data.session) { msg.textContent = "Te mandamos un correo para confirmar la cuenta. Abrilo y después entrá acá."; return; }
+        document.getElementById("loginPass").value = "";
+        await startSession();
       } catch (e) {
-        console.error("Error al sincronizar cambios:", e);
-        updateSyncStatusBadge("local", "Error al sincronizar");
+        msg.textContent = authMessage(e);
       }
+    }
+
+    function entrar(event) { event.preventDefault(); authenticate(false); }
+    function crearCuenta() { authenticate(true); }
+
+    async function cerrarSesion() {
+      await sb.auth.signOut({ scope: "local" });
+      showLogin();
+    }
+
+    async function initCloudSync() {
+      if (!window.supabase) {
+        updateSyncStatusBadge("local", "Sin conexión: recargá la página");
+        return;
+      }
+      sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true } });
+      sb.channel("flota-" + Math.random().toString(36).slice(2))
+        .on("postgres_changes", { event: "UPDATE", schema: "public", table: "flota_estado" }, () => syncCloud())
+        .subscribe();
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) syncCloud(); });
+      window.addEventListener("online", () => syncCloud());
+      const { data: { session } } = await sb.auth.getSession();
+      if (session) await startSession();
+      else showLogin();
     }
 
     function getTodayDateKey(dateObj = new Date()) {
@@ -714,45 +854,13 @@
         }
 
         const todayKey = getTodayDateKey();
+        // El cambio de jornada lo resuelve syncCloud() para que el respaldo salga una sola vez
         activeDayKey = savedDay || todayKey;
-
-        if (savedDay && savedDay !== todayKey) {
-          performDailyReset(todayKey, false);
-        } else {
-          localStorage.setItem(STORAGE_KEY_DAY, todayKey);
-          activeDayKey = todayKey;
-          saveData();
-        }
+        const savedBase = localStorage.getItem(STORAGE_KEY_BASE);
+        baseState = savedBase ? JSON.parse(savedBase) : null;
       } catch (error) {
         console.error("Error cargando localStorage:", error);
       }
-    }
-
-    async function performDailyReset(newDayKey, notifyUser = true) {
-      const previousDayKey = activeDayKey || "cierre";
-
-      // 1. Exportar / Guardar automáticamente el historial de taller en Hoja de Google / Drive.
-      // No se espera la respuesta acá: el reloj corre cada segundo y, si la jornada no cambia
-      // enseguida, el mismo respaldo se envía repetido mientras Google responde.
-      const backup = syncWorkshopToGoogleDrive(false, previousDayKey);
-
-      // 2. Reiniciar unidades (mantiene en taller las que sigan paradas)
-      fleet.forEach(bus => {
-        if (bus.status === "taller") return;
-        bus.serviceEndAt = null;
-        bus.serviceNote = "";
-        bus.status = DEFAULT_DECOMMISSIONED_SET.has(bus.interno) ? "baja" : "disponible";
-      });
-
-      activeDayKey = newDayKey;
-      localStorage.setItem(STORAGE_KEY_DAY, newDayKey);
-      saveData();
-
-      if (notifyUser) {
-        renderAll();
-        showToast(`Reinicio diario (00:00 hs) realizado. Historial respaldado para Google Sheets.`, "info");
-      }
-      await backup;
     }
 
     function saveData() {
@@ -1111,6 +1219,11 @@
       if (!selectedBusForWorkshop) return;
       const bus = fleet.find(b => b.interno === selectedBusForWorkshop);
       if (!bus) return;
+      if (bus.status === "taller") {
+        closeWorkshopModal();
+        showToast(`El interno ${formatInternoLabel(bus.interno)} ya está parado en taller`, "info");
+        return;
+      }
 
       const reason = document.getElementById("workshopReasonInput").value.trim() || "Falla mecánica / Revisión";
       const recordId = "rec_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
@@ -1142,13 +1255,13 @@
       if (!bus || bus.status !== "taller") return;
 
       const nowIso = new Date().toISOString();
-      const record = workshopHistory.find(r => r.id === bus.currentWorkshopRecordId) ||
-                     workshopHistory.find(r => r.interno === interno && r.status === "en_taller");
-
-      if (record) {
-        record.releasedAt = nowIso;
-        record.status = "liberado";
-      }
+      // Cierra todas las paradas abiertas del coche, para que no quede ninguna colgada
+      workshopHistory.forEach(record => {
+        if (record.pos === bus.pos && record.status === "en_taller") {
+          record.releasedAt = nowIso;
+          record.status = "liberado";
+        }
+      });
 
       bus.status = "disponible";
       bus.serviceEndAt = null;
@@ -1580,11 +1693,9 @@
         clockEl.textContent = now.toLocaleTimeString("es-AR", { hour12: false });
       }
 
-      const currentDayKey = getTodayDateKey(now);
-      if (activeDayKey && currentDayKey !== activeDayKey) {
-        performDailyReset(currentDayKey, true);
-        return;
-      }
+      // Cambio de día (reintenta cada 5 s si falta conexión) y repaso cada 30 s por si se perdió un aviso en vivo
+      const elapsed = Date.now() - lastSyncAt;
+      if (elapsed > (activeDayKey < getTodayDateKey(now) ? 5000 : 30000)) syncCloud();
 
       checkAutoReturnFromService();
     }
@@ -1600,6 +1711,9 @@
 
     // Exponer funciones al ámbito global window para eventos onclick/oninput del HTML
     Object.assign(window, {
+      entrar,
+      crearCuenta,
+      cerrarSesion,
       openDriveConfigModal,
       closeDriveConfigModal,
       saveDriveConfig,
