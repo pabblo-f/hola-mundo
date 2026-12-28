@@ -1,0 +1,1637 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Control de Flota - Transporte La Unión</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Fuente Inter -->
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- HEADER -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-blue-600 flex items-center justify-center text-white text-xl shadow">
+          <i class="fa-solid fa-bus"></i>
+        </div>
+        <div>
+          <h1 class="font-extrabold text-lg sm:text-xl tracking-tight leading-tight">Control Operativo de Flota</h1>
+          <p class="text-xs text-slate-400">UN 202 • Gestión de Disponibilidad, Servicios, Taller y Bajas</p>
+        </div>
+      </div>
+
+      <!-- ACCIONES GLOBALES -->
+      <div class="flex flex-wrap items-center gap-2">
+        <div id="syncStatusBadge" class="flex items-center gap-1.5 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-emerald-400">
+          <i class="fa-solid fa-cloud-arrow-up"></i>
+          <span>Sincronizado en vivo</span>
+        </div>
+        <button onclick="openDriveConfigModal()" class="flex items-center gap-1.5 bg-slate-800 hover:bg-slate-700 px-3 py-2 rounded-xl border border-slate-700 text-xs font-semibold text-amber-300 transition cursor-pointer" title="Configurar guardado automático en Google Sheets / Drive">
+          <i class="fa-brands fa-google-drive"></i>
+          <span class="hidden sm:inline">Google Drive</span>
+        </button>
+        <div class="flex items-center gap-2 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700 text-xs font-mono text-slate-300">
+          <i class="fa-regular fa-calendar-check text-emerald-400"></i>
+          <span>Jornada: <strong id="activeDateBadge" class="text-white">--/--/----</strong></span>
+        </div>
+        <div class="flex items-center gap-2 bg-slate-800 px-3 py-2 rounded-xl border border-slate-700 text-xs font-mono text-slate-300">
+          <i class="fa-regular fa-clock text-blue-400"></i>
+          <span id="liveClock">--:--:--</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-7xl w-full mx-auto px-4 py-5 flex-1 space-y-6">
+
+    <!-- TARJETAS DE RESUMEN / KPIs -->
+    <section class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
+      <!-- Total Flota -->
+      <div class="bg-white rounded-xl p-3.5 shadow-sm border border-slate-200 flex items-center justify-between">
+        <div>
+          <p class="text-[11px] font-semibold text-slate-500 uppercase">Total Flota</p>
+          <p id="kpiTotal" class="text-2xl font-extrabold text-slate-800 mt-0.5">68</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-slate-100 text-slate-600 flex items-center justify-center text-base">
+          <i class="fa-solid fa-bus-simple"></i>
+        </div>
+      </div>
+
+      <!-- Disponibles -->
+      <a href="#secDisponibles" class="bg-white hover:bg-emerald-50/40 rounded-xl p-3.5 shadow-sm border border-emerald-200 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <p class="text-[11px] font-semibold text-emerald-700 uppercase">Disponibles</p>
+          <p id="kpiDisponibles" class="text-2xl font-extrabold text-emerald-600 mt-0.5">51</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-emerald-100 text-emerald-600 flex items-center justify-center text-base">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+      </a>
+
+      <!-- En Servicio -->
+      <a href="#secEnServicio" class="bg-white hover:bg-blue-50/40 rounded-xl p-3.5 shadow-sm border border-blue-200 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <p class="text-[11px] font-semibold text-blue-700 uppercase">En Servicio</p>
+          <p id="kpiTrabajo" class="text-2xl font-extrabold text-blue-600 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-blue-100 text-blue-600 flex items-center justify-center text-base">
+          <i class="fa-solid fa-route"></i>
+        </div>
+      </a>
+
+      <!-- Parados en Taller -->
+      <a href="#secTaller" class="bg-white hover:bg-rose-50/40 rounded-xl p-3.5 shadow-sm border border-rose-200 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <p class="text-[11px] font-semibold text-rose-700 uppercase">En Taller</p>
+          <p id="kpiTaller" class="text-2xl font-extrabold text-rose-600 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-rose-100 text-rose-600 flex items-center justify-center text-base">
+          <i class="fa-solid fa-wrench"></i>
+        </div>
+      </a>
+
+      <!-- Dados de Baja -->
+      <a href="#secBaja" class="bg-white hover:bg-amber-50/40 rounded-xl p-3.5 shadow-sm border border-amber-300 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <p class="text-[11px] font-semibold text-amber-800 uppercase">Dados de Baja</p>
+          <p id="kpiBaja" class="text-2xl font-extrabold text-amber-600 mt-0.5">20</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center text-base">
+          <i class="fa-solid fa-ban"></i>
+        </div>
+      </a>
+
+      <!-- Historial Total Paradas -->
+      <a href="#secHistorial" class="bg-white hover:bg-purple-50/40 rounded-xl p-3.5 shadow-sm border border-purple-200 flex items-center justify-between cursor-pointer transition">
+        <div>
+          <p class="text-[11px] font-semibold text-purple-700 uppercase">Paradas Hist.</p>
+          <p id="kpiHistorico" class="text-2xl font-extrabold text-purple-600 mt-0.5">0</p>
+        </div>
+        <div class="w-9 h-9 rounded-lg bg-purple-100 text-purple-600 flex items-center justify-center text-base">
+          <i class="fa-solid fa-clipboard-list"></i>
+        </div>
+      </a>
+    </section>
+
+    <!-- CUADRO 1: EN SERVICIO (COCHES TRABAJANDO CON RETORNO AUTOMÁTICO) -->
+    <section id="secEnServicio" class="bg-white rounded-2xl shadow-sm border-2 border-blue-300 overflow-hidden">
+      <div class="bg-blue-700 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-route text-lg"></i>
+          <div>
+            <h2 class="font-bold text-base sm:text-lg leading-tight">En Servicio (Trabajando)</h2>
+            <p class="text-[11px] text-blue-200">Vuelven automáticamente a Disponibles al cumplirse su hora o a las 00:00 hs</p>
+          </div>
+        </div>
+        <span id="badgeServicioCount" class="bg-blue-900 text-white text-xs font-bold px-3 py-1 rounded-full">
+          0 unidades en calle
+        </span>
+      </div>
+
+      <div id="inServiceContainer" class="p-4">
+        <!-- Se renderiza dinámicamente -->
+      </div>
+    </section>
+
+    <!-- CUADRO 2: COCHES DISPONIBLES -->
+    <section id="secDisponibles" class="bg-white rounded-2xl shadow-sm border-2 border-emerald-200 overflow-hidden">
+      <div class="p-4 border-b border-emerald-200 bg-emerald-50/70 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shadow-xs">
+            <i class="fa-solid fa-circle-check text-base"></i>
+          </div>
+          <div>
+            <h2 class="font-bold text-base sm:text-lg text-slate-800 leading-tight">
+              Coches Disponibles (<span id="titleDisponiblesCount">51</span>)
+            </h2>
+            <p class="text-xs text-slate-500">Unidades listas en playa para asignar servicio, enviar a taller o dar de baja</p>
+          </div>
+        </div>
+
+        <!-- Buscador -->
+        <div class="relative w-full sm:w-64">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-sm"></i>
+          <input type="text" id="searchInput" oninput="renderAvailableFleet()" placeholder="Buscar N° Interno o Pos..." class="w-full pl-9 pr-8 py-2 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500">
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- Grilla de Internos Disponibles -->
+      <div id="availableGrid" class="p-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+        <!-- Tarjetas generadas dinámicamente -->
+      </div>
+    </section>
+
+    <!-- CUADRO 3: COCHES PARADOS EN TALLER (ACTIVOS) -->
+    <section id="secTaller" class="bg-white rounded-2xl shadow-sm border-2 border-rose-200 overflow-hidden">
+      <div class="bg-rose-600 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+          <div>
+            <h2 class="font-bold text-base sm:text-lg leading-tight">Parados en Taller</h2>
+            <p class="text-[11px] text-rose-100">Se mantienen en taller aunque cambie el día hasta que se les dé el alta manual</p>
+          </div>
+        </div>
+        <span id="badgeTallerCount" class="bg-rose-800 text-white text-xs font-bold px-3 py-1 rounded-full">
+          0 unidades paradas
+        </span>
+      </div>
+
+      <div id="tallerContainer" class="p-4">
+        <!-- Se renderiza dinámicamente -->
+      </div>
+    </section>
+
+    <!-- CUADRO 4: UNIDADES DADAS DE BAJA -->
+    <section id="secBaja" class="bg-white rounded-2xl shadow-sm border-2 border-amber-300 overflow-hidden">
+      <div class="bg-amber-600 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-ban text-lg"></i>
+          <div>
+            <h2 class="font-bold text-base sm:text-lg leading-tight">Unidades Dadas de Baja</h2>
+            <p class="text-[11px] text-amber-100">Puedes levantarlas para pasarlas a Disponibles. Se reinician automáticamente cada día a las 00:00 hs</p>
+          </div>
+        </div>
+        <span id="badgeBajaCount" class="bg-amber-800 text-white text-xs font-bold px-3 py-1 rounded-full">
+          17 unidades de baja
+        </span>
+      </div>
+
+      <div id="bajaContainer" class="p-4">
+        <!-- Se renderiza dinámicamente -->
+      </div>
+    </section>
+
+    <!-- REGISTRO / HISTORIAL PERMANENTE DE TALLER (AUDITORÍA) -->
+    <section id="secHistorial" class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+      <div class="bg-slate-800 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2.5">
+          <i class="fa-solid fa-clock-rotate-left text-blue-400 text-lg"></i>
+          <div>
+            <h2 class="font-bold text-base sm:text-lg leading-tight">Historial de Paradas en Taller</h2>
+            <p class="text-[11px] text-slate-400">Registro permanente de ingresos y altas de taller</p>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button onclick="syncWorkshopToGoogleDrive(true)" class="bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer" title="Enviar historial ahora a Hoja de Google / Drive">
+            <i class="fa-brands fa-google-drive text-sm"></i>
+            <span>Guardar en Drive</span>
+          </button>
+          <button onclick="copyWhatsAppReport()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-brands fa-whatsapp text-sm"></i>
+            <span>Copiar Parte</span>
+          </button>
+          <button onclick="exportCSV()" class="bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer">
+            <i class="fa-solid fa-file-csv text-sm"></i>
+            <span>Exportar CSV</span>
+          </button>
+          <button onclick="openClearHistoryModal()" class="bg-slate-700 hover:bg-rose-600 text-slate-200 hover:text-white text-xs font-bold px-3 py-2 rounded-xl flex items-center gap-1.5 transition cursor-pointer" title="Limpiar registros cerrados">
+            <i class="fa-solid fa-trash-can"></i>
+          </button>
+        </div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+          <thead>
+            <tr class="bg-slate-100 text-slate-600 text-xs uppercase border-b border-slate-200">
+              <th class="py-3 px-4 font-bold">Interno</th>
+              <th class="py-3 px-4 font-bold">Motivo / Falla</th>
+              <th class="py-3 px-4 font-bold">Ingreso a Taller</th>
+              <th class="py-3 px-4 font-bold">Alta / Salida</th>
+              <th class="py-3 px-4 font-bold">Duración</th>
+              <th class="py-3 px-4 font-bold">Estado</th>
+            </tr>
+          </thead>
+          <tbody id="historyTableBody" class="divide-y divide-slate-200 text-sm">
+            <!-- Filas generadas dinámicamente -->
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-slate-200 py-4 px-4 text-center text-xs text-slate-500 mt-8">
+    Sistema de Control Operativo de Flota • UN 202 / Línea 202 • Reinicio Diario Automático 00:00 hs
+  </footer>
+
+  <!-- MODAL 1: ASIGNAR SERVICIO / HORARIO DE FINALIZACIÓN -->
+  <div id="workModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-blue-700 text-white px-5 py-4 flex items-center justify-between">
+        <h3 id="workModalTitle" class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-route"></i>
+          <span>Asignar Servicio a Unidad</span>
+        </h3>
+        <button onclick="closeWorkModal()" class="text-blue-200 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="bg-blue-50 border border-blue-200 rounded-xl p-3 flex items-center justify-between">
+          <span class="text-xs font-semibold text-blue-800 uppercase">Unidad seleccionada</span>
+          <span id="modalWorkBusLabel" class="text-base font-extrabold text-blue-950">Int. 1613</span>
+        </div>
+
+        <div>
+          <label for="workEndSelect" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+            Horario de finalización (desplegable cada 15 min)
+          </label>
+          <select id="workEndSelect" onchange="syncCustomTimeFromSelect()" class="w-full px-3 py-2.5 text-sm font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <!-- Opciones generadas por JS -->
+          </select>
+        </div>
+
+        <div>
+          <label for="workEndCustomTime" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+            O ajustar hora exacta (HH:MM)
+          </label>
+          <input type="time" id="workEndCustomTime" onchange="syncSelectFromCustomTime()" class="w-full px-3 py-2 text-sm font-semibold bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label for="workServiceNoteInput" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+            Ramal / Servicio (opcional)
+          </label>
+          <input type="text" id="workServiceNoteInput" placeholder="Ej: Ramal A - Serv. 12" class="w-full px-3 py-2 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeWorkModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button onclick="confirmAssignWork()" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition cursor-pointer">
+            Confirmar Servicio
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: ENVIAR UNIDAD A TALLER -->
+  <div id="workshopModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-rose-600 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-wrench"></i>
+          <span>Parar Unidad por Taller</span>
+        </h3>
+        <button onclick="closeWorkshopModal()" class="text-rose-200 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="bg-rose-50 border border-rose-200 rounded-xl p-3 flex items-center justify-between">
+          <span class="text-xs font-semibold text-rose-800 uppercase">Unidad a detener</span>
+          <span id="modalWorkshopBusLabel" class="text-base font-extrabold text-rose-950">Int. 1613</span>
+        </div>
+
+        <div>
+          <label for="workshopReasonInput" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+            Motivo o Falla Reportada (opcional)
+          </label>
+          <input type="text" id="workshopReasonInput" onkeydown="if(event.key==='Enter') confirmSendToWorkshop()" placeholder="Ej: Frenos, pérdida de aire, embrague, service..." class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-rose-500">
+        </div>
+
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeWorkshopModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button onclick="confirmSendToWorkshop()" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow transition cursor-pointer">
+            Confirmar Parada
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: LIMPIAR HISTORIAL CERRADO -->
+  <div id="clearHistoryModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-800 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-solid fa-trash-can text-rose-400"></i>
+          <span>Limpiar Registros Liberados</span>
+        </h3>
+        <button onclick="closeClearHistoryModal()" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-sm text-slate-600">
+          ¿Deseás eliminar del historial únicamente las paradas de taller que ya fueron <strong>liberadas</strong>? Los coches actualmente parados en taller se conservarán intactos.
+        </p>
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeClearHistoryModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100 transition cursor-pointer">
+            Cancelar
+          </button>
+          <button onclick="confirmClearHistory()" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-sm shadow transition cursor-pointer">
+            Sí, Limpiar Cerrados
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: CONFIGURAR GOOGLE DRIVE / GOOGLE SHEETS -->
+  <div id="driveConfigModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl border border-slate-200 overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="font-bold text-base flex items-center gap-2">
+          <i class="fa-brands fa-google-drive text-amber-400"></i>
+          <span>Respaldo Automático en Google Drive / Sheets</span>
+        </h3>
+        <button onclick="closeDriveConfigModal()" class="text-slate-400 hover:text-white">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-slate-600 leading-relaxed">
+          En cada reinicio diario (<strong>00:00 hs</strong>), el historial de taller se exporta automáticamente. Si pegás la URL de tu <strong>Web App de Google Apps Script</strong>, se guardará directo en tu Hoja de Google en Drive; si lo dejás vacío, se descargará un archivo compatible con Hojas de Google en el dispositivo.
+        </p>
+
+        <div>
+          <label for="googleScriptUrlInput" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">
+            URL de Google Apps Script (Hoja de Cálculo en Drive)
+          </label>
+          <input type="url" id="googleScriptUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2.5 text-xs border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <details class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs text-slate-600">
+          <summary class="font-bold text-slate-800 cursor-pointer">Ver código para vincular tu Hoja de Google (1 minuto)</summary>
+          <p class="mt-2 mb-1.5">1. Abrí una Hoja de cálculo en tu Google Drive &rarr; <strong>Extensiones &rarr; Apps Script</strong>.</p>
+          <p class="mb-1.5">2. Pegá este código y dale a <strong>Implementar &rarr; Nueva implementación &rarr; Aplicación web</strong> (Acceso: <em>Cualquier persona</em>):</p>
+          <pre class="bg-slate-900 text-emerald-300 p-2.5 rounded-lg overflow-x-auto text-[11px] font-mono select-all">function doPost(e) {
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+  var payload = JSON.parse(e.postData.contents);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["Fecha Respaldo", "Posicion", "Interno", "Motivo", "Ingreso Taller", "Alta Taller", "Duracion", "Estado"]);
+  }
+  payload.rows.forEach(function(r) { sheet.appendRow(r); });
+  return ContentService.createTextOutput(JSON.stringify({ok: true})).setMimeType(ContentService.MimeType.JSON);
+}</pre>
+        </details>
+
+        <div class="flex gap-2 pt-2">
+          <button onclick="closeDriveConfigModal()" class="flex-1 py-2.5 px-4 rounded-xl border border-slate-300 text-slate-700 font-bold text-sm hover:bg-slate-100 transition cursor-pointer">
+            Cerrar
+          </button>
+          <button onclick="saveDriveConfig()" class="flex-1 py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow transition cursor-pointer">
+            Guardar Vínculo Drive
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR DE NOTIFICACIONES TOAST -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. LISTA MAESTRA DE INTERNOS Y UNIDADES DADAS DE BAJA BASE
+    // =========================================================================
+    const INITIAL_BUSES = [
+      { pos: 1, interno: "1613" }, { pos: 2, interno: "1402" }, { pos: 4, interno: "1534" },
+      { pos: 5, interno: "905" },  { pos: 6, interno: "1570" }, { pos: 7, interno: "1410" },
+      { pos: 8, interno: "1495" }, { pos: 9, interno: "1571" }, { pos: 10, interno: "1932" },
+      { pos: 11, interno: "911" }, { pos: 13, interno: "1411" },{ pos: 14, interno: "1573" },
+      { pos: 15, interno: "915" }, { pos: 16, interno: "1614" },{ pos: 17, interno: "1379" },
+      { pos: 18, interno: "73" },  { pos: 19, interno: "1615" },{ pos: 20, interno: "1537" },
+      { pos: 22, interno: "922" }, { pos: 23, interno: "1536" },{ pos: 24, interno: "924" },
+      { pos: 25, interno: "1575" },{ pos: 26, interno: "926" }, { pos: 27, interno: "1498" },
+      { pos: 28, interno: "1377" },{ pos: 29, interno: "1450" },{ pos: 30, interno: "1491" },
+      { pos: 31, interno: "1482" },{ pos: 32, interno: "1401" },{ pos: 33, interno: "1574" },
+      { pos: 34, interno: "1572" },{ pos: 35, interno: "1535" },{ pos: 36, interno: "1398" },
+      { pos: 37, interno: "1499" },{ pos: 39, interno: "1621" },{ pos: 40, interno: "940" },
+      { pos: 41, interno: "941" }, { pos: 42, interno: "942" }, { pos: 43, interno: "1380" },
+      { pos: 44, interno: "1466" },{ pos: 45, interno: "1576" },{ pos: 46, interno: "1933" },
+      { pos: 47, interno: "947" }, { pos: 48, interno: "948" }, { pos: 49, interno: "97" },
+      { pos: 50, interno: "1397" },{ pos: 51, interno: "1577" },{ pos: 52, interno: "76" },
+      { pos: 53, interno: "1627" },{ pos: 54, interno: "1611" },{ pos: 55, interno: "75" },
+      { pos: 56, interno: "1361" },{ pos: 57, interno: "1465" },{ pos: 58, interno: "1360" },
+      { pos: 60, interno: "1383" },{ pos: 61, interno: "1612" },{ pos: 66, interno: "1463" },
+      { pos: 67, interno: "1382" },{ pos: 68, interno: "968" }, { pos: 69, interno: "1378" },
+      { pos: 70, interno: "1930" }, { pos: 71, interno: "1381" },{ pos: 72, interno: "972" },
+      { pos: 73, interno: "1464" },{ pos: 74, interno: "74" },  { pos: 76, interno: "1931" },
+      { pos: 77, interno: "112" }, { pos: 78, interno: "109" }
+    ];
+
+    // Bajas actualizadas: se agregan 1576, 922, 968, 924 y se da de alta (quita) el 1464
+    // Internos actualizados: 84 -> 1932, 88 -> 1933
+    const DEFAULT_DECOMMISSIONED_SET = new Set([
+      "1932", "73", "1377", "1380", "1933", "97", "76", "75",
+      "1361", "1360", "1383", "1378", "1381", "74", "112", "109",
+      "1576", "922", "968", "924"
+    ]);
+
+    const BUS_NUMBER_REPLACEMENTS = {
+      "88": "1933",
+      "976": "1931",
+      "84": "1932",
+      "970": "1930"
+    };
+
+    const STORAGE_KEY_FLEET = "la_union_flota_v3";
+    const STORAGE_KEY_HISTORY = "la_union_taller_historial_v2";
+    const STORAGE_KEY_DAY = "la_union_jornada_fecha_v2";
+    const STORAGE_KEY_DRIVE_URL = "la_union_google_drive_script_url_v1";
+
+    // =========================================================================
+    // 2. ESTADO DE LA APLICACIÓN, SINCRONIZACIÓN MULTIDISPOSITIVO Y REINICIO
+    // =========================================================================
+    let fleet = [];
+    let workshopHistory = [];
+    let activeDayKey = "";
+    let googleDriveScriptUrl = localStorage.getItem(STORAGE_KEY_DRIVE_URL) || "";
+    let selectedBusForWorkshop = null;
+    let selectedBusForWork = null;
+
+    // Variables de sincronización en la nube (Firestore)
+    let db = null;
+    let auth = null;
+    let cloudDocRef = null;
+    let cloudReady = false;
+    let isApplyingCloudUpdate = false;
+
+    function buildDefaultFleet() {
+      return INITIAL_BUSES.map(b => ({
+        pos: b.pos,
+        interno: b.interno,
+        status: DEFAULT_DECOMMISSIONED_SET.has(b.interno) ? "baja" : "disponible",
+        serviceEndAt: null,
+        serviceNote: "",
+        currentWorkshopRecordId: null
+      }));
+    }
+
+    function applyFleetAdjustments(targetFleet) {
+      const addToBaja = new Set(["1576", "922", "968", "924"]);
+      targetFleet.forEach(bus => {
+        if (BUS_NUMBER_REPLACEMENTS[bus.interno]) {
+          bus.interno = BUS_NUMBER_REPLACEMENTS[bus.interno];
+        }
+        if (bus.status === "taller") return;
+        if (addToBaja.has(bus.interno)) {
+          bus.status = "baja";
+          bus.serviceEndAt = null;
+          bus.serviceNote = "";
+        } else if (bus.interno === "1464" && bus.status === "baja") {
+          bus.status = "disponible";
+          bus.serviceEndAt = null;
+          bus.serviceNote = "";
+        }
+      });
+    }
+
+    function applyInternoMigrations(targetFleet, targetHistory) {
+      let changed = false;
+      if (Array.isArray(targetFleet)) {
+        targetFleet.forEach(bus => {
+          if (BUS_NUMBER_REPLACEMENTS[bus.interno]) {
+            bus.interno = BUS_NUMBER_REPLACEMENTS[bus.interno];
+            changed = true;
+          }
+        });
+      }
+      if (Array.isArray(targetHistory)) {
+        targetHistory.forEach(rec => {
+          if (BUS_NUMBER_REPLACEMENTS[rec.interno]) {
+            rec.interno = BUS_NUMBER_REPLACEMENTS[rec.interno];
+            changed = true;
+          }
+        });
+      }
+      return changed;
+    }
+
+    function updateSyncStatusBadge(state, label) {
+      const badge = document.getElementById("syncStatusBadge");
+      if (!badge) return;
+      const styles = {
+        online: "text-emerald-400 border-emerald-700/60",
+        syncing: "text-blue-300 border-blue-700/60",
+        local: "text-amber-300 border-amber-700/60"
+      };
+      const icons = {
+        online: "fa-cloud-arrow-up",
+        syncing: "fa-rotate fa-spin",
+        local: "fa-hard-drive"
+      };
+      badge.className = `flex items-center gap-1.5 bg-slate-800 px-3 py-2 rounded-xl border text-xs font-semibold ${styles[state] || styles.online}`;
+      badge.innerHTML = `<i class="fa-solid ${icons[state] || icons.online}"></i><span>${label}</span>`;
+    }
+
+    async function initCloudSync() {
+      try {
+        if (typeof __firebase_config === "undefined") {
+          updateSyncStatusBadge("local", "Modo Local");
+          return;
+        }
+        const appId = typeof __app_id !== "undefined" ? __app_id : "la-union-flota-202";
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== "undefined" && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        if (!auth.currentUser) return;
+
+        cloudDocRef = doc(db, "artifacts", appId, "public", "data", "flota_operativa", "estado_actual");
+        cloudReady = true;
+        updateSyncStatusBadge("online", "Multi-dispositivo activo");
+
+        onSnapshot(cloudDocRef, (snapshot) => {
+          if (!snapshot.exists()) {
+            pushStateToCloud();
+            return;
+          }
+          const data = snapshot.data();
+          if (!data || !Array.isArray(data.fleet)) return;
+
+          isApplyingCloudUpdate = true;
+          fleet = data.fleet;
+          workshopHistory = Array.isArray(data.workshopHistory) ? data.workshopHistory : [];
+          const migratedFromCloud = applyInternoMigrations(fleet, workshopHistory);
+          activeDayKey = data.activeDayKey || getTodayDateKey();
+          if (data.googleDriveScriptUrl !== undefined && data.googleDriveScriptUrl !== googleDriveScriptUrl) {
+            googleDriveScriptUrl = data.googleDriveScriptUrl;
+            localStorage.setItem(STORAGE_KEY_DRIVE_URL, googleDriveScriptUrl);
+          }
+
+          localStorage.setItem(STORAGE_KEY_FLEET, JSON.stringify(fleet));
+          localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(workshopHistory));
+          localStorage.setItem(STORAGE_KEY_DAY, activeDayKey);
+
+          const todayKey = getTodayDateKey();
+          if (activeDayKey !== todayKey) {
+            isApplyingCloudUpdate = false;
+            performDailyReset(todayKey, true);
+            return;
+          }
+
+          renderAll();
+          isApplyingCloudUpdate = false;
+          if (migratedFromCloud) {
+            pushStateToCloud();
+          }
+        }, (err) => {
+          console.error("Error de sincronización en vivo:", err);
+          updateSyncStatusBadge("local", "Sin conexión nube");
+        });
+      } catch (e) {
+        console.error("No se pudo iniciar la nube:", e);
+        updateSyncStatusBadge("local", "Modo Local");
+      }
+    }
+
+    async function pushStateToCloud() {
+      if (!cloudReady || !cloudDocRef || !auth?.currentUser || isApplyingCloudUpdate) return;
+      try {
+        updateSyncStatusBadge("syncing", "Guardando...");
+        await setDoc(cloudDocRef, {
+          fleet,
+          workshopHistory,
+          activeDayKey,
+          googleDriveScriptUrl,
+          updatedAt: new Date().toISOString()
+        });
+        updateSyncStatusBadge("online", "Multi-dispositivo activo");
+      } catch (e) {
+        console.error("Error al sincronizar cambios:", e);
+        updateSyncStatusBadge("local", "Error al sincronizar");
+      }
+    }
+
+    function getTodayDateKey(dateObj = new Date()) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, "0");
+      const d = String(dateObj.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDisplayDateKey(dateKey) {
+      if (!dateKey) return "--/--/----";
+      const [y, m, d] = dateKey.split("-");
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatInternoLabel(interno) {
+      return String(interno).length <= 2 ? String(interno).padStart(3, "0") : String(interno);
+    }
+
+    function loadData() {
+      try {
+        const savedFleet = localStorage.getItem(STORAGE_KEY_FLEET);
+        const savedHistory = localStorage.getItem(STORAGE_KEY_HISTORY);
+        const savedDay = localStorage.getItem(STORAGE_KEY_DAY);
+
+        workshopHistory = savedHistory ? JSON.parse(savedHistory) : [];
+
+        if (savedFleet) {
+          fleet = JSON.parse(savedFleet);
+          fleet.forEach(b => {
+            if (b.serviceEndAt === undefined) b.serviceEndAt = null;
+            if (b.serviceNote === undefined) b.serviceNote = "";
+          });
+          applyInternoMigrations(fleet, workshopHistory);
+        } else {
+          const legacyFleet = localStorage.getItem("la_union_flota_v2");
+          if (legacyFleet) {
+            fleet = JSON.parse(legacyFleet);
+            applyFleetAdjustments(fleet);
+            const legacyHist = localStorage.getItem("la_union_taller_historial_v1");
+            if (legacyHist && workshopHistory.length === 0) {
+              workshopHistory = JSON.parse(legacyHist);
+            }
+            applyInternoMigrations(fleet, workshopHistory);
+          } else {
+            fleet = buildDefaultFleet();
+          }
+        }
+
+        const todayKey = getTodayDateKey();
+        activeDayKey = savedDay || todayKey;
+
+        if (savedDay && savedDay !== todayKey) {
+          performDailyReset(todayKey, false);
+        } else {
+          localStorage.setItem(STORAGE_KEY_DAY, todayKey);
+          activeDayKey = todayKey;
+          saveData();
+        }
+      } catch (error) {
+        console.error("Error cargando localStorage:", error);
+      }
+    }
+
+    async function performDailyReset(newDayKey, notifyUser = true) {
+      const previousDayKey = activeDayKey || "cierre";
+
+      // 1. Exportar / Guardar automáticamente el historial de taller en Hoja de Google / Drive.
+      // No se espera la respuesta acá: el reloj corre cada segundo y, si la jornada no cambia
+      // enseguida, el mismo respaldo se envía repetido mientras Google responde.
+      const backup = syncWorkshopToGoogleDrive(false, previousDayKey);
+
+      // 2. Reiniciar unidades (mantiene en taller las que sigan paradas)
+      fleet.forEach(bus => {
+        if (bus.status === "taller") return;
+        bus.serviceEndAt = null;
+        bus.serviceNote = "";
+        bus.status = DEFAULT_DECOMMISSIONED_SET.has(bus.interno) ? "baja" : "disponible";
+      });
+
+      activeDayKey = newDayKey;
+      localStorage.setItem(STORAGE_KEY_DAY, newDayKey);
+      saveData();
+
+      if (notifyUser) {
+        renderAll();
+        showToast(`Reinicio diario (00:00 hs) realizado. Historial respaldado para Google Sheets.`, "info");
+      }
+      await backup;
+    }
+
+    function saveData() {
+      try {
+        localStorage.setItem(STORAGE_KEY_FLEET, JSON.stringify(fleet));
+        localStorage.setItem(STORAGE_KEY_HISTORY, JSON.stringify(workshopHistory));
+        pushStateToCloud();
+      } catch (error) {
+        console.error("Error guardando datos:", error);
+        showToast("Error al guardar datos", "error");
+      }
+    }
+
+    // =========================================================================
+    // 2B. RESPALDO AUTOMÁTICO EN HOJA DE GOOGLE / GOOGLE DRIVE
+    // =========================================================================
+    function openDriveConfigModal() {
+      document.getElementById("googleScriptUrlInput").value = googleDriveScriptUrl || "";
+      document.getElementById("driveConfigModal").classList.remove("hidden");
+    }
+
+    function closeDriveConfigModal() {
+      document.getElementById("driveConfigModal").classList.add("hidden");
+    }
+
+    function saveDriveConfig() {
+      const url = document.getElementById("googleScriptUrlInput").value.trim();
+      googleDriveScriptUrl = url;
+      localStorage.setItem(STORAGE_KEY_DRIVE_URL, url);
+      pushStateToCloud();
+      closeDriveConfigModal();
+      showToast(url ? "Vínculo con Hoja de Google en Drive guardado" : "Modo descarga automática local activado", "success");
+    }
+
+    async function syncWorkshopToGoogleDrive(isManual = false, backupDateLabel = null) {
+      if (workshopHistory.length === 0) {
+        if (isManual) showToast("No hay registros de taller para guardar en Drive", "info");
+        return;
+      }
+
+      const dateTag = backupDateLabel || getTodayDateKey();
+      const rows = workshopHistory.map(r => [
+        formatDisplayDateKey(dateTag),
+        r.pos,
+        formatInternoLabel(r.interno),
+        r.reason,
+        formatDateTime(r.stoppedAt),
+        r.releasedAt ? formatDateTime(r.releasedAt) : "En Taller",
+        calculateDuration(r.stoppedAt, r.releasedAt),
+        r.status === "liberado" ? "Liberado" : "En Taller"
+      ]);
+
+      // Si hay URL de Google Apps Script configurada, envía directo a Google Sheets en Drive
+      if (googleDriveScriptUrl) {
+        try {
+          await fetch(googleDriveScriptUrl, {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({ date: dateTag, rows })
+          });
+          showToast("Historial enviado y guardado en tu Hoja de Google (Drive)", "success");
+          return;
+        } catch (err) {
+          console.error("Error enviando a Google Sheets:", err);
+        }
+      }
+
+      // Respaldo automático en archivo CSV/Hoja de Google listo para Drive
+      exportCSV(`historial_taller_drive_${dateTag}.csv`);
+      if (isManual && !googleDriveScriptUrl) {
+        showToast("Descargado para Hoja de Google. Podés vincular tu Drive en el botón superior.", "info");
+      }
+    }
+    function exportCSV(customFileName = null) {
+      if (workshopHistory.length === 0) {
+        showToast("No hay registros de taller para exportar", "info");
+        return;
+      }
+
+      const headers = ["Posicion", "Interno", "Motivo", "Ingreso Taller", "Alta Taller", "Duracion", "Estado"];
+      const rows = workshopHistory.map(r => [
+        r.pos,
+        formatInternoLabel(r.interno),
+        `"${r.reason.replace(/"/g, '""')}"`,
+        formatDateTime(r.stoppedAt),
+        r.releasedAt ? formatDateTime(r.releasedAt) : "En Taller",
+        calculateDuration(r.stoppedAt, r.releasedAt),
+        r.status === "liberado" ? "Liberado" : "En Taller"
+      ]);
+
+      const csvContent = "\uFEFF"
+        + headers.join(",") + "\n"
+        + rows.map(e => e.join(",")).join("\n");
+
+      const encodedUri = "data:text/csv;charset=utf-8," + encodeURIComponent(csvContent);
+      const link = document.createElement("a");
+      link.setAttribute("href", encodedUri);
+      link.setAttribute("download", customFileName || `historial_taller_${getTodayDateKey()}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      if (!customFileName) {
+        showToast("Archivo CSV descargado", "success");
+      }
+    }
+
+    // =========================================================================
+    // 3. UTILIDADES DE FECHA, HORA Y SEGURIDAD
+    // =========================================================================
+    function escapeHtml(str) {
+      if (!str) return "";
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+    }
+
+    function formatDateTime(isoStr) {
+      if (!isoStr) return "-";
+      const d = new Date(isoStr);
+      const day = String(d.getDate()).padStart(2, "0");
+      const month = String(d.getMonth() + 1).padStart(2, "0");
+      const year = d.getFullYear();
+      const hours = String(d.getHours()).padStart(2, "0");
+      const mins = String(d.getMinutes()).padStart(2, "0");
+      return `${day}/${month}/${year} ${hours}:${mins} hs`;
+    }
+
+    function formatTimeOnly(isoStr) {
+      if (!isoStr) return "--:--";
+      const d = new Date(isoStr);
+      const hours = String(d.getHours()).padStart(2, "0");
+      const mins = String(d.getMinutes()).padStart(2, "0");
+      return `${hours}:${mins}`;
+    }
+
+    function calculateDuration(startIso, endIso) {
+      if (!startIso) return "-";
+      const start = new Date(startIso);
+      const end = endIso ? new Date(endIso) : new Date();
+      const diffMs = Math.max(0, end - start);
+      const totalMins = Math.floor(diffMs / 60000);
+      const days = Math.floor(totalMins / 1440);
+      const hours = Math.floor((totalMins % 1440) / 60);
+      const mins = totalMins % 60;
+
+      if (days > 0) return `${days}d ${hours}h ${mins}m`;
+      if (hours > 0) return `${hours}h ${mins}m`;
+      return `${mins} min`;
+    }
+
+    function calculateRemainingTime(endIso) {
+      if (!endIso) return "-";
+      const now = new Date();
+      const end = new Date(endIso);
+      const diffMs = end - now;
+      if (diffMs <= 0) return "Finalizando...";
+      const totalMins = Math.ceil(diffMs / 60000);
+      const hours = Math.floor(totalMins / 60);
+      const mins = totalMins % 60;
+      if (hours > 0) return `en ${hours}h ${mins}m`;
+      return `en ${mins} min`;
+    }
+
+    function buildTargetIsoFromHHMM(hhmm) {
+      const [hh, mm] = hhmm.split(":").map(Number);
+      const now = new Date();
+      const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+      if (target <= now) {
+        target.setDate(target.getDate() + 1);
+      }
+      return target.toISOString();
+    }
+
+    // =========================================================================
+    // 4. MODAL Y LÓGICA DE "EN SERVICIO" (DESPLEGABLE DE HORARIOS)
+    // =========================================================================
+    function populateTimeDropdown(defaultHHMM = null) {
+      const select = document.getElementById("workEndSelect");
+      let optionsHtml = "";
+
+      for (let h = 0; h < 24; h++) {
+        for (let m = 0; m < 60; m += 15) {
+          const hh = String(h).padStart(2, "0");
+          const mm = String(m).padStart(2, "0");
+          const val = `${hh}:${mm}`;
+          optionsHtml += `<option value="${val}">${val} hs</option>`;
+        }
+      }
+      optionsHtml += `<option value="custom">Horario personalizado...</option>`;
+      select.innerHTML = optionsHtml;
+
+      let initialVal = defaultHHMM;
+      if (!initialVal) {
+        const suggested = new Date(Date.now() + 4 * 3600000);
+        const roundedMins = Math.ceil(suggested.getMinutes() / 15) * 15;
+        suggested.setMinutes(roundedMins, 0, 0);
+        initialVal = `${String(suggested.getHours()).padStart(2, "0")}:${String(suggested.getMinutes()).padStart(2, "0")}`;
+      }
+
+      document.getElementById("workEndCustomTime").value = initialVal;
+      syncSelectFromCustomTime();
+    }
+
+    function syncCustomTimeFromSelect() {
+      const val = document.getElementById("workEndSelect").value;
+      if (val !== "custom") {
+        document.getElementById("workEndCustomTime").value = val;
+      }
+    }
+
+    function syncSelectFromCustomTime() {
+      const customVal = document.getElementById("workEndCustomTime").value;
+      const select = document.getElementById("workEndSelect");
+      const exists = Array.from(select.options).some(opt => opt.value === customVal);
+      select.value = exists ? customVal : "custom";
+    }
+
+    function openWorkModal(interno, isEdit = false) {
+      const bus = fleet.find(b => b.interno === interno);
+      if (!bus || bus.status === "taller" || bus.status === "baja") return;
+
+      selectedBusForWork = interno;
+      document.getElementById("workModalTitle").innerHTML = isEdit
+        ? `<i class="fa-solid fa-clock"></i><span>Editar Horario de Finalización</span>`
+        : `<i class="fa-solid fa-route"></i><span>Asignar Servicio a Unidad</span>`;
+
+      document.getElementById("modalWorkBusLabel").textContent = `Pos #${bus.pos} • Interno ${formatInternoLabel(bus.interno)}`;
+      document.getElementById("workServiceNoteInput").value = bus.serviceNote || "";
+
+      const existingHHMM = (isEdit && bus.serviceEndAt) ? formatTimeOnly(bus.serviceEndAt) : null;
+      populateTimeDropdown(existingHHMM);
+
+      document.getElementById("workModal").classList.remove("hidden");
+    }
+
+    function closeWorkModal() {
+      selectedBusForWork = null;
+      document.getElementById("workModal").classList.add("hidden");
+    }
+
+    function confirmAssignWork() {
+      if (!selectedBusForWork) return;
+      const bus = fleet.find(b => b.interno === selectedBusForWork);
+      if (!bus || bus.status === "taller" || bus.status === "baja") return;
+
+      const customTime = document.getElementById("workEndCustomTime").value;
+      const selectTime = document.getElementById("workEndSelect").value;
+      const chosenHHMM = customTime || (selectTime !== "custom" ? selectTime : null);
+
+      if (!chosenHHMM) {
+        showToast("Seleccione o ingrese un horario de finalización válido", "error");
+        return;
+      }
+
+      const targetIso = buildTargetIsoFromHHMM(chosenHHMM);
+      const note = document.getElementById("workServiceNoteInput").value.trim();
+
+      bus.status = "trabajo";
+      bus.serviceEndAt = targetIso;
+      bus.serviceNote = note;
+
+      saveData();
+      closeWorkModal();
+      renderAll();
+      showToast(`Interno ${formatInternoLabel(bus.interno)} en servicio hasta las ${chosenHHMM} hs`, "info");
+    }
+
+    function setBusToAvailable(interno) {
+      const bus = fleet.find(b => b.interno === interno);
+      if (!bus || bus.status === "taller") return;
+
+      bus.status = "disponible";
+      bus.serviceEndAt = null;
+      bus.serviceNote = "";
+      saveData();
+      renderAll();
+      showToast(`Interno ${formatInternoLabel(interno)} pasó a Disponibles`, "success");
+    }
+
+    function liftDecommissionedBus(interno) {
+      const bus = fleet.find(b => b.interno === interno);
+      if (!bus || bus.status !== "baja") return;
+
+      bus.status = "disponible";
+      bus.serviceEndAt = null;
+      bus.serviceNote = "";
+      saveData();
+      renderAll();
+      showToast(`Interno ${formatInternoLabel(interno)} levantado y pasado a Disponibles`, "success");
+    }
+
+    function decommissionBus(interno) {
+      const bus = fleet.find(b => b.interno === interno);
+      if (!bus || bus.status !== "disponible") return;
+
+      bus.status = "baja";
+      bus.serviceEndAt = null;
+      bus.serviceNote = "";
+      saveData();
+      renderAll();
+      showToast(`Interno ${formatInternoLabel(interno)} pasado a Dados de Baja`, "warning");
+    }
+
+    function checkAutoReturnFromService() {
+      const now = new Date();
+      const returnedBuses = [];
+
+      fleet.forEach(bus => {
+        if (bus.status === "trabajo" && bus.serviceEndAt) {
+          const end = new Date(bus.serviceEndAt);
+          if (now >= end) {
+            bus.status = "disponible";
+            bus.serviceEndAt = null;
+            bus.serviceNote = "";
+            returnedBuses.push(formatInternoLabel(bus.interno));
+          }
+        }
+      });
+
+      if (returnedBuses.length > 0) {
+        saveData();
+        renderAll();
+        const label = returnedBuses.length === 1
+          ? `Interno ${returnedBuses[0]} finalizó su servicio y volvió a Disponibles`
+          : `Internos ${returnedBuses.join(", ")} finalizaron servicio y volvieron a Disponibles`;
+        showToast(label, "success");
+      } else if (fleet.some(b => b.status === "trabajo")) {
+        renderInServiceBox();
+      }
+    }
+
+    // =========================================================================
+    // 5. ACCIONES DE TALLER
+    // =========================================================================
+    function openWorkshopModal(interno) {
+      const bus = fleet.find(b => b.interno === interno);
+      if (!bus) return;
+
+      selectedBusForWorkshop = interno;
+      document.getElementById("modalWorkshopBusLabel").textContent = `Pos #${bus.pos} • Interno ${formatInternoLabel(bus.interno)}`;
+      document.getElementById("workshopReasonInput").value = "";
+      document.getElementById("workshopModal").classList.remove("hidden");
+      setTimeout(() => document.getElementById("workshopReasonInput").focus(), 100);
+    }
+
+    function closeWorkshopModal() {
+      selectedBusForWorkshop = null;
+      document.getElementById("workshopModal").classList.add("hidden");
+    }
+
+    function confirmSendToWorkshop() {
+      if (!selectedBusForWorkshop) return;
+      const bus = fleet.find(b => b.interno === selectedBusForWorkshop);
+      if (!bus) return;
+
+      const reason = document.getElementById("workshopReasonInput").value.trim() || "Falla mecánica / Revisión";
+      const recordId = "rec_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      const nowIso = new Date().toISOString();
+
+      workshopHistory.unshift({
+        id: recordId,
+        pos: bus.pos,
+        interno: bus.interno,
+        reason: reason,
+        stoppedAt: nowIso,
+        releasedAt: null,
+        status: "en_taller"
+      });
+
+      bus.status = "taller";
+      bus.serviceEndAt = null;
+      bus.serviceNote = "";
+      bus.currentWorkshopRecordId = recordId;
+
+      saveData();
+      closeWorkshopModal();
+      renderAll();
+      showToast(`Interno ${formatInternoLabel(bus.interno)} parado en taller`, "warning");
+    }
+
+    function releaseFromWorkshop(interno) {
+      const bus = fleet.find(b => b.interno === interno);
+      if (!bus || bus.status !== "taller") return;
+
+      const nowIso = new Date().toISOString();
+      const record = workshopHistory.find(r => r.id === bus.currentWorkshopRecordId) ||
+                     workshopHistory.find(r => r.interno === interno && r.status === "en_taller");
+
+      if (record) {
+        record.releasedAt = nowIso;
+        record.status = "liberado";
+      }
+
+      bus.status = "disponible";
+      bus.serviceEndAt = null;
+      bus.serviceNote = "";
+      bus.currentWorkshopRecordId = null;
+
+      saveData();
+      renderAll();
+      showToast(`Alta dada: Interno ${formatInternoLabel(interno)} volvió a Disponibles`, "success");
+    }
+
+    // =========================================================================
+    // 6. LIMPIAR HISTORIAL DE LIBERADOS
+    // =========================================================================
+    function openClearHistoryModal() {
+      const closedCount = workshopHistory.filter(r => r.status === "liberado").length;
+      if (closedCount === 0) {
+        showToast("No hay registros liberados para limpiar", "info");
+        return;
+      }
+      document.getElementById("clearHistoryModal").classList.remove("hidden");
+    }
+
+    function closeClearHistoryModal() {
+      document.getElementById("clearHistoryModal").classList.add("hidden");
+    }
+
+    function confirmClearHistory() {
+      workshopHistory = workshopHistory.filter(r => r.status !== "liberado");
+      saveData();
+      closeClearHistoryModal();
+      renderAll();
+      showToast("Registros liberados eliminados del historial", "success");
+    }
+
+    // =========================================================================
+    // 7. RENDERIZADO DE INTERFAZ (4 CUADROS SEPARADOS + HISTORIAL)
+    // =========================================================================
+    function renderAll() {
+      document.getElementById("activeDateBadge").textContent = formatDisplayDateKey(activeDayKey);
+      updateKPIs();
+      renderInServiceBox();
+      renderAvailableFleet();
+      renderWorkshopBox();
+      renderBajaBox();
+      renderHistoryTable();
+    }
+
+    function updateKPIs() {
+      const total = fleet.length;
+      const disponibles = fleet.filter(b => b.status === "disponible").length;
+      const trabajo = fleet.filter(b => b.status === "trabajo").length;
+      const taller = fleet.filter(b => b.status === "taller").length;
+      const baja = fleet.filter(b => b.status === "baja").length;
+      const historico = workshopHistory.length;
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiDisponibles").textContent = disponibles;
+      document.getElementById("kpiTrabajo").textContent = trabajo;
+      document.getElementById("kpiTaller").textContent = taller;
+      document.getElementById("kpiBaja").textContent = baja;
+      document.getElementById("kpiHistorico").textContent = historico;
+
+      document.getElementById("titleDisponiblesCount").textContent = disponibles;
+      document.getElementById("badgeServicioCount").textContent =
+        trabajo === 1 ? "1 unidad en calle" : `${trabajo} unidades en calle`;
+      document.getElementById("badgeTallerCount").textContent =
+        taller === 1 ? "1 unidad parada" : `${taller} unidades paradas`;
+      document.getElementById("badgeBajaCount").textContent =
+        baja === 1 ? "1 unidad de baja" : `${baja} unidades de baja`;
+    }
+
+    function renderInServiceBox() {
+      const container = document.getElementById("inServiceContainer");
+      const inService = fleet
+        .filter(b => b.status === "trabajo")
+        .sort((a, b) => {
+          if (!a.serviceEndAt) return 1;
+          if (!b.serviceEndAt) return -1;
+          return new Date(a.serviceEndAt) - new Date(b.serviceEndAt);
+        });
+
+      if (inService.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+            <i class="fa-solid fa-bus text-blue-400 text-2xl mb-1.5"></i>
+            <p class="text-sm font-bold text-slate-700">No hay coches en servicio actualmente</p>
+            <p class="text-xs text-slate-500">Presiona "Trabajar" en cualquier coche disponible para asignarle horario de salida y fin.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          ${inService.map(bus => {
+            const endTimeStr = formatTimeOnly(bus.serviceEndAt);
+            const remainingStr = calculateRemainingTime(bus.serviceEndAt);
+            const noteHtml = bus.serviceNote
+              ? `<p class="text-xs text-blue-900 font-semibold truncate" title="${escapeHtml(bus.serviceNote)}"><i class="fa-solid fa-tag mr-1 text-blue-500"></i>${escapeHtml(bus.serviceNote)}</p>`
+              : "";
+
+            return `
+              <div class="bg-blue-50/70 border border-blue-200 rounded-xl p-3.5 flex flex-col justify-between gap-3 shadow-2xs">
+                <div class="space-y-1.5">
+                  <div class="flex items-center justify-between border-b border-blue-200/80 pb-2">
+                    <div class="flex items-center gap-2">
+                      <span class="bg-blue-700 text-white text-xs font-extrabold px-2 py-0.5 rounded-md">#${bus.pos}</span>
+                      <span class="text-lg font-extrabold text-slate-900">Int. ${formatInternoLabel(bus.interno)}</span>
+                    </div>
+                    <span class="text-xs font-extrabold text-blue-800 bg-blue-100 px-2.5 py-0.5 rounded-full">
+                      Fin: ${endTimeStr} hs
+                    </span>
+                  </div>
+
+                  <div class="flex items-center justify-between text-xs">
+                    <span class="text-slate-600 font-medium">Retorno automático:</span>
+                    <span class="font-bold text-emerald-700 bg-emerald-100/80 px-2 py-0.5 rounded-md">
+                      <i class="fa-regular fa-hourglass-half mr-1"></i>${remainingStr}
+                    </span>
+                  </div>
+                  ${noteHtml}
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  <button onclick="setBusToAvailable('${bus.interno}')" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-[11px] py-2 px-1.5 rounded-lg transition flex items-center justify-center gap-1 cursor-pointer" title="Liberar ahora a Disponibles">
+                    <i class="fa-solid fa-check"></i> Liberar
+                  </button>
+                  <button onclick="openWorkModal('${bus.interno}', true)" class="bg-white hover:bg-blue-600 text-blue-700 hover:text-white border border-blue-300 font-bold text-[11px] py-2 px-1.5 rounded-lg transition flex items-center justify-center gap-1 cursor-pointer" title="Modificar horario de finalización">
+                    <i class="fa-solid fa-clock"></i> Horario
+                  </button>
+                  <button onclick="openWorkshopModal('${bus.interno}')" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 font-bold text-[11px] py-2 px-1.5 rounded-lg transition flex items-center justify-center gap-1 cursor-pointer" title="Parar por falla en servicio">
+                    <i class="fa-solid fa-wrench"></i> Taller
+                  </button>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function clearSearch() {
+      document.getElementById("searchInput").value = "";
+      renderAvailableFleet();
+    }
+
+    function renderAvailableFleet() {
+      const grid = document.getElementById("availableGrid");
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const clearBtn = document.getElementById("clearSearchBtn");
+
+      if (query.length > 0) {
+        clearBtn.classList.remove("hidden");
+      } else {
+        clearBtn.classList.add("hidden");
+      }
+
+      const availableBuses = fleet.filter(bus => {
+        if (bus.status !== "disponible") return false;
+        const formatted = formatInternoLabel(bus.interno).toLowerCase();
+        return query === "" ||
+               bus.interno.toLowerCase().includes(query) ||
+               formatted.includes(query) ||
+               String(bus.pos) === query;
+      });
+
+      if (availableBuses.length === 0) {
+        grid.innerHTML = `
+          <div class="col-span-full text-center py-8 text-slate-500 text-sm">
+            ${query ? "No se encontraron coches disponibles con ese número." : "No quedan coches disponibles en playa en este momento."}
+          </div>
+        `;
+        return;
+      }
+
+      grid.innerHTML = availableBuses.map(bus => `
+        <div class="bg-white border border-slate-200 hover:border-emerald-400 rounded-xl p-3 shadow-2xs transition flex flex-col justify-between gap-3">
+          <div class="flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-bold text-slate-500 bg-slate-100 px-2 py-0.5 rounded-md">#${bus.pos}</span>
+              <span class="text-lg font-extrabold text-slate-900">Int. ${formatInternoLabel(bus.interno)}</span>
+            </div>
+            <span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Disponible
+            </span>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button onclick="openWorkModal('${bus.interno}', false)" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-[11px] py-2 px-1.5 rounded-lg transition flex items-center justify-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-play text-[10px]"></i> Trabajar
+            </button>
+            <button onclick="openWorkshopModal('${bus.interno}')" class="bg-rose-50 hover:bg-rose-600 text-rose-700 hover:text-white border border-rose-200 hover:border-rose-600 font-bold text-[11px] py-2 px-1.5 rounded-lg transition flex items-center justify-center gap-1 cursor-pointer">
+              <i class="fa-solid fa-wrench text-[10px]"></i> Taller
+            </button>
+            <button onclick="decommissionBus('${bus.interno}')" class="bg-amber-50 hover:bg-amber-600 text-amber-800 hover:text-white border border-amber-300 hover:border-amber-600 font-bold text-[11px] py-2 px-1.5 rounded-lg transition flex items-center justify-center gap-1 cursor-pointer" title="Pasar a Dados de Baja">
+              <i class="fa-solid fa-ban text-[10px]"></i> Baja
+            </button>
+          </div>
+        </div>
+      `).join("");
+    }
+
+    function renderWorkshopBox() {
+      const container = document.getElementById("tallerContainer");
+      const inWorkshop = fleet.filter(b => b.status === "taller");
+
+      if (inWorkshop.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+            <i class="fa-solid fa-circle-check text-emerald-500 text-2xl mb-1.5"></i>
+            <p class="text-sm font-bold text-slate-700">¡Sin unidades paradas en taller!</p>
+            <p class="text-xs text-slate-500">No hay coches detenidos por fallas actualmente.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+          ${inWorkshop.map(bus => {
+            const record = workshopHistory.find(r => r.id === bus.currentWorkshopRecordId) ||
+                           workshopHistory.find(r => r.interno === bus.interno && r.status === "en_taller");
+            const stoppedTime = record ? formatDateTime(record.stoppedAt) : "Sin registro";
+            const reason = record ? record.reason : "En revisión";
+            const duration = record ? calculateDuration(record.stoppedAt, null) : "-";
+
+            return `
+              <div class="bg-rose-50/70 border border-rose-200 rounded-xl p-3.5 flex flex-col justify-between gap-3 shadow-xs">
+                <div>
+                  <div class="flex items-center justify-between border-b border-rose-200/80 pb-2 mb-2">
+                    <div class="flex items-center gap-2">
+                      <span class="bg-rose-600 text-white text-xs font-extrabold px-2 py-0.5 rounded-md">Pos ${bus.pos}</span>
+                      <span class="text-lg font-extrabold text-slate-900">Interno ${formatInternoLabel(bus.interno)}</span>
+                    </div>
+                    <span class="text-xs font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full">
+                      <i class="fa-regular fa-clock mr-1"></i>${duration}
+                    </span>
+                  </div>
+                  <p class="text-xs text-slate-700 mb-1">
+                    <span class="font-bold text-slate-800">Falla/Motivo:</span> ${escapeHtml(reason)}
+                  </p>
+                  <p class="text-xs text-slate-600">
+                    <span class="font-bold text-slate-700">Paró el:</span> ${stoppedTime}
+                  </p>
+                </div>
+
+                <button onclick="releaseFromWorkshop('${bus.interno}')" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs py-2.5 px-3 rounded-xl shadow-xs transition flex items-center justify-center gap-2 cursor-pointer">
+                  <i class="fa-solid fa-check"></i>
+                  <span>Dar Alta de Taller (A Disponibles)</span>
+                </button>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    }
+
+    function renderBajaBox() {
+      const container = document.getElementById("bajaContainer");
+      const decommissioned = fleet.filter(b => b.status === "baja");
+
+      if (decommissioned.length === 0) {
+        container.innerHTML = `
+          <div class="text-center py-6 px-4 bg-slate-50 rounded-xl border border-dashed border-slate-300">
+            <i class="fa-solid fa-circle-check text-emerald-500 text-2xl mb-1.5"></i>
+            <p class="text-sm font-bold text-slate-700">No hay unidades dadas de baja en este momento</p>
+            <p class="text-xs text-slate-500">Todas las unidades bajas fueron levantadas para esta jornada.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+          ${decommissioned.map(bus => `
+            <div class="bg-amber-50/70 border border-amber-300 rounded-xl p-3 flex flex-col justify-between gap-2.5 shadow-2xs">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <span class="bg-amber-700 text-white text-xs font-extrabold px-2 py-0.5 rounded-md">#${bus.pos}</span>
+                  <span class="text-base font-extrabold text-slate-900">Int. ${formatInternoLabel(bus.interno)}</span>
+                </div>
+                <span class="text-[11px] font-bold text-amber-800 bg-amber-200/70 px-2 py-0.5 rounded-full">
+                  Baja
+                </span>
+              </div>
+              <button onclick="liftDecommissionedBus('${bus.interno}')" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 text-white font-bold text-xs py-2 px-3 rounded-lg shadow-2xs transition flex items-center justify-center gap-1.5 cursor-pointer">
+                <i class="fa-solid fa-arrow-up-from-bracket"></i>
+                <span>Levantar Unidad</span>
+              </button>
+            </div>
+          `).join("")}
+        </div>
+      `;
+    }
+
+    function renderHistoryTable() {
+      const tbody = document.getElementById("historyTableBody");
+
+      if (workshopHistory.length === 0) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="py-8 px-4 text-center text-slate-500 text-sm">
+              Aún no se registraron paradas de taller.
+            </td>
+          </tr>
+        `;
+        return;
+      }
+
+      tbody.innerHTML = workshopHistory.map(rec => {
+        const isClosed = rec.status === "liberado";
+        const duration = calculateDuration(rec.stoppedAt, rec.releasedAt);
+
+        return `
+          <tr class="hover:bg-slate-50 transition">
+            <td class="py-3 px-4 font-extrabold text-slate-900 whitespace-nowrap">
+              <span class="text-xs font-semibold text-slate-400 mr-1">#${rec.pos}</span> Int. ${formatInternoLabel(rec.interno)}
+            </td>
+            <td class="py-3 px-4 text-slate-700 max-w-xs truncate" title="${escapeHtml(rec.reason)}">
+              ${escapeHtml(rec.reason)}
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap font-medium">
+              ${formatDateTime(rec.stoppedAt)}
+            </td>
+            <td class="py-3 px-4 text-xs text-slate-600 whitespace-nowrap font-medium">
+              ${rec.releasedAt ? formatDateTime(rec.releasedAt) : '<span class="text-rose-600 font-bold">Pendiente</span>'}
+            </td>
+            <td class="py-3 px-4 text-xs font-bold text-slate-700 whitespace-nowrap">
+              ${duration}
+            </td>
+            <td class="py-3 px-4 whitespace-nowrap">
+              ${isClosed
+                ? '<span class="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-100 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-check"></i> Liberado</span>'
+                : '<span class="inline-flex items-center gap-1 text-xs font-bold text-rose-700 bg-rose-100 px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-wrench"></i> En Taller</span>'
+              }
+            </td>
+          </tr>
+        `;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 8. REPORTES (COPIAR WHATSAPP Y EXPORTAR CSV) Y TOASTS
+    // =========================================================================
+    function copyWhatsAppReport() {
+      const disponibles = fleet.filter(b => b.status === "disponible").length;
+      const inService = fleet.filter(b => b.status === "trabajo");
+      const inWorkshop = fleet.filter(b => b.status === "taller");
+      const decommissioned = fleet.filter(b => b.status === "baja");
+
+      let text = `*PARTE OPERATIVO DE FLOTA - UN 202*\n`;
+      text += `📅 Fecha: ${formatDateTime(new Date().toISOString())}\n\n`;
+      text += `✅ Disponibles: *${disponibles}*\n`;
+      text += `🚌 En Servicio: *${inService.length}*\n`;
+      text += `🔧 Parados en Taller: *${inWorkshop.length}*\n`;
+      text += `🚫 Dados de Baja: *${decommissioned.length}*\n`;
+      text += `📋 Total Paradas Históricas: *${workshopHistory.length}*\n`;
+
+      if (inService.length > 0) {
+        text += `\n*UNIDADES EN SERVICIO:*\n`;
+        inService.forEach(bus => {
+          const fin = formatTimeOnly(bus.serviceEndAt);
+          const nota = bus.serviceNote ? ` (${bus.serviceNote})` : "";
+          text += `• Int. *${formatInternoLabel(bus.interno)}* (Pos ${bus.pos})${nota} - Fin: ${fin} hs\n`;
+        });
+      }
+
+      if (inWorkshop.length > 0) {
+        text += `\n*DETALLE EN TALLER:*\n`;
+        inWorkshop.forEach(bus => {
+          const rec = workshopHistory.find(r => r.id === bus.currentWorkshopRecordId);
+          const motivo = rec ? rec.reason : "-";
+          const hora = rec ? formatDateTime(rec.stoppedAt) : "-";
+          text += `• Int. *${formatInternoLabel(bus.interno)}* (Pos ${bus.pos}) - ${motivo} [Desde: ${hora}]\n`;
+        });
+      }
+
+      if (decommissioned.length > 0) {
+        text += `\n*UNIDADES DADAS DE BAJA:*\n`;
+        text += decommissioned.map(b => formatInternoLabel(b.interno)).join(", ") + "\n";
+      }
+
+      const tempTextArea = document.createElement("textarea");
+      tempTextArea.value = text;
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+      try {
+        document.execCommand("copy");
+        showToast("Parte copiado listo para pegar en WhatsApp", "success");
+      } catch (err) {
+        showToast("No se pudo copiar el texto", "error");
+      }
+      document.body.removeChild(tempTextArea);
+    }
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+
+      const styles = {
+        success: "bg-emerald-700 text-white border-emerald-500",
+        warning: "bg-amber-600 text-white border-amber-400",
+        error: "bg-rose-700 text-white border-rose-500",
+        info: "bg-slate-800 text-white border-slate-600"
+      };
+
+      const icons = {
+        success: "fa-circle-check",
+        warning: "fa-triangle-exclamation",
+        error: "fa-circle-xmark",
+        info: "fa-circle-info"
+      };
+
+      toast.className = `${styles[type] || styles.info} border px-4 py-3 rounded-xl shadow-lg text-xs font-bold flex items-center gap-2.5 pointer-events-auto transition-all duration-300`;
+      toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm"></i><span>${escapeHtml(message)}</span>`;
+
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 3200);
+    }
+
+    // Reloj en vivo, verificación de cambio de día (00:00 hs) y retorno automático de servicios
+    function updateLiveClockAndAutoReturn() {
+      const now = new Date();
+      const clockEl = document.getElementById("liveClock");
+      if (clockEl) {
+        clockEl.textContent = now.toLocaleTimeString("es-AR", { hour12: false });
+      }
+
+      const currentDayKey = getTodayDateKey(now);
+      if (activeDayKey && currentDayKey !== activeDayKey) {
+        performDailyReset(currentDayKey, true);
+        return;
+      }
+
+      checkAutoReturnFromService();
+    }
+
+    setInterval(() => {
+      if (fleet.some(b => b.status === "taller")) {
+        renderWorkshopBox();
+        renderHistoryTable();
+      }
+    }, 60000);
+
+    setInterval(updateLiveClockAndAutoReturn, 1000);
+
+    // Exponer funciones al ámbito global window para eventos onclick/oninput del HTML
+    Object.assign(window, {
+      openDriveConfigModal,
+      closeDriveConfigModal,
+      saveDriveConfig,
+      syncWorkshopToGoogleDrive,
+      copyWhatsAppReport,
+      exportCSV,
+      openClearHistoryModal,
+      closeClearHistoryModal,
+      confirmClearHistory,
+      openWorkModal,
+      closeWorkModal,
+      confirmAssignWork,
+      syncCustomTimeFromSelect,
+      syncSelectFromCustomTime,
+      setBusToAvailable,
+      liftDecommissionedBus,
+      decommissionBus,
+      openWorkshopModal,
+      closeWorkshopModal,
+      confirmSendToWorkshop,
+      releaseFromWorkshop,
+      clearSearch,
+      renderAvailableFleet
+    });
+
+    window.onload = async function() {
+      loadData();
+      checkAutoReturnFromService();
+      renderAll();
+      updateLiveClockAndAutoReturn();
+      await initCloudSync();
+    };
+  </script>
+</body>
+</html>
