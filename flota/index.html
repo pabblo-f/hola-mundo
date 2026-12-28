@@ -444,23 +444,50 @@
   </div>
 
   <!-- INGRESO (misma cuenta que la app de francos) -->
-  <div id="loginModal" class="hidden fixed inset-0 bg-slate-900 z-40 flex items-center justify-center p-4">
-    <form onsubmit="entrar(event)" class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
+  <div id="loginModal" class="hidden fixed inset-0 bg-slate-900 z-40 flex items-center justify-center p-4 overflow-y-auto">
+    <form id="loginForm" onsubmit="entrar(event)" class="bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
       <div>
         <h2 class="font-extrabold text-lg text-slate-900">Control Operativo de Flota</h2>
-        <p class="text-sm text-slate-600 mt-1">Entrá con la misma cuenta que usás en la app de francos.</p>
+        <p class="text-sm text-slate-600 mt-1">Controles: entrá con tu legajo y tu clave. Encargado: con el email de la app de francos.</p>
       </div>
       <div>
-        <label for="loginEmail" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Email</label>
-        <input id="loginEmail" type="email" autocomplete="username" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <label for="loginEmail" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Legajo o email</label>
+        <input id="loginEmail" type="text" autocapitalize="none" spellcheck="false" autocomplete="username" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
       </div>
       <div>
-        <label for="loginPass" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Contraseña</label>
+        <label for="loginPass" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Clave</label>
         <input id="loginPass" type="password" autocomplete="current-password" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
       </div>
       <p id="loginMsg" role="alert" class="text-sm font-semibold text-rose-700"></p>
       <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition cursor-pointer">Entrar</button>
-      <button type="button" onclick="crearCuenta()" class="w-full py-2 text-sm font-semibold text-blue-700 hover:underline cursor-pointer">Crear cuenta</button>
+      <button type="button" onclick="mostrarAlta(true)" class="w-full py-2 text-sm font-semibold text-blue-700 hover:underline cursor-pointer">Soy control y entro por primera vez</button>
+    </form>
+
+    <form id="altaForm" onsubmit="activarControl(event)" class="hidden bg-white rounded-2xl max-w-sm w-full shadow-2xl p-6 space-y-4">
+      <div>
+        <h2 class="font-extrabold text-lg text-slate-900">Primera vez: elegí tu clave</h2>
+        <p class="text-sm text-slate-600 mt-1">Poné los mismos datos con los que ves tus francos.</p>
+      </div>
+      <div>
+        <label for="altaNombre" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Nombre completo</label>
+        <input id="altaNombre" type="text" autocomplete="name" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label for="altaLegajo" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Legajo</label>
+        <input id="altaLegajo" type="text" inputmode="numeric" autocomplete="username" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <div>
+        <label for="altaClave" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Clave nueva</label>
+        <input id="altaClave" type="password" minlength="8" maxlength="72" autocomplete="new-password" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <p class="text-xs text-slate-500 mt-1">Mínimo 8 caracteres. No uses tu legajo.</p>
+      </div>
+      <div>
+        <label for="altaClave2" class="block text-xs font-bold text-slate-700 uppercase mb-1.5">Repetí la clave</label>
+        <input id="altaClave2" type="password" maxlength="72" autocomplete="new-password" required class="w-full px-3 py-2.5 text-sm border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500">
+      </div>
+      <p id="altaMsg" role="alert" class="text-sm font-semibold text-rose-700"></p>
+      <button id="altaBtn" type="submit" class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm transition cursor-pointer">Guardar clave y entrar</button>
+      <button type="button" onclick="mostrarAlta(false)" class="w-full py-2 text-sm font-semibold text-blue-700 hover:underline cursor-pointer">Ya tengo clave</button>
     </form>
   </div>
 
@@ -732,6 +759,9 @@
     function pushStateToCloud() { syncCloud(); }
 
     // --- Ingreso ---
+    const CONTROL_DOMAIN = "@controles.pabblo-f.github.io"; // identifica a los controles por legajo; no es un correo real
+    const toAccount = (value) => /^\d+$/.test(value) ? value + CONTROL_DOMAIN : value.toLowerCase();
+
     function showLogin(message = "") {
       sessionActive = false;
       document.getElementById("loginMsg").textContent = message;
@@ -743,7 +773,8 @@
       const { data } = await sb.auth.getSession();
       const email = data.session?.user?.email || "";
       await sb.auth.signOut({ scope: "local" });
-      showLogin(`La cuenta ${email} todavía no tiene permiso para esta app. Pedile a Pablo que la habilite.`);
+      const who = email.endsWith(CONTROL_DOMAIN) ? `El legajo ${email.split("@")[0]}` : `La cuenta ${email}`;
+      showLogin(`${who} no tiene permiso para esta app. Avisale a Pablo.`);
     }
 
     function startSession() {
@@ -755,35 +786,73 @@
 
     function authMessage(error) {
       const m = String(error?.message || error);
-      if (/invalid login/i.test(m)) return "Email o contraseña incorrectos.";
+      if (/invalid login/i.test(m)) return "Los datos no coinciden. Si sos control y nunca entraste, tocá \"Soy control y entro por primera vez\".";
       if (/not confirmed/i.test(m)) return "Falta confirmar tu email: buscá el correo de confirmación, también en spam.";
-      if (/already registered/i.test(m)) return "Esa cuenta ya existe: tocá Entrar.";
-      if (/password should be/i.test(m)) return "La contraseña es muy corta: usá al menos 6 caracteres.";
       if (/rate limit/i.test(m)) return "Hubo muchos intentos. Esperá unos minutos y probá de nuevo.";
       return "No se pudo conectar. Revisá internet y probá de nuevo.";
     }
 
-    async function authenticate(create) {
-      const email = document.getElementById("loginEmail").value.trim().toLowerCase();
-      const password = document.getElementById("loginPass").value;
-      const msg = document.getElementById("loginMsg");
-      if (!email || !password) { msg.textContent = "Completá email y contraseña."; return; }
+    async function signIn(account, password, msg) {
       msg.textContent = "Un momento...";
       try {
-        const { data, error } = create
-          ? await sb.auth.signUp({ email, password, options: { emailRedirectTo: location.origin + location.pathname } })
-          : await sb.auth.signInWithPassword({ email, password });
+        const { error } = await sb.auth.signInWithPassword({ email: account, password });
         if (error) { msg.textContent = authMessage(error); return; }
-        if (!data.session) { msg.textContent = "Te mandamos un correo para confirmar la cuenta. Abrilo y después entrá acá."; return; }
-        document.getElementById("loginPass").value = "";
+        ["loginPass", "altaClave", "altaClave2"].forEach(id => { document.getElementById(id).value = ""; });
+        msg.textContent = "";
         await startSession();
       } catch (e) {
         msg.textContent = authMessage(e);
       }
     }
 
-    function entrar(event) { event.preventDefault(); authenticate(false); }
-    function crearCuenta() { authenticate(true); }
+    function entrar(event) {
+      event.preventDefault();
+      signIn(toAccount(document.getElementById("loginEmail").value.trim()), document.getElementById("loginPass").value, document.getElementById("loginMsg"));
+    }
+
+    function mostrarAlta(show) {
+      document.getElementById("altaForm").classList.toggle("hidden", !show);
+      document.getElementById("loginForm").classList.toggle("hidden", show);
+      document.getElementById("altaMsg").textContent = "";
+      document.getElementById("loginMsg").textContent = "";
+    }
+
+    async function activarControl(event) {
+      event.preventDefault();
+      const value = (id) => document.getElementById(id).value;
+      const msg = document.getElementById("altaMsg");
+      const btn = document.getElementById("altaBtn");
+      const leg = value("altaLegajo").replace(/\D/g, "");
+      const clave = value("altaClave");
+      if (clave !== value("altaClave2")) { msg.textContent = "Las dos claves no son iguales."; return; }
+      if (clave.length < 8) { msg.textContent = "La clave es muy corta: usá al menos 8 caracteres."; return; }
+      msg.textContent = "Un momento...";
+      btn.disabled = true;
+      try {
+        const res = await fetch(SB_URL + "/functions/v1/flota-alta-control", {
+          method: "POST",
+          headers: { "apikey": SB_KEY, "Content-Type": "application/json" },
+          body: JSON.stringify({ nombre: value("altaNombre"), leg, clave })
+        });
+        const out = await res.json();
+        if (!out.ok) {
+          msg.textContent = {
+            credenciales: "El nombre y el legajo no coinciden con los de un control. Escribí tu nombre completo, igual que para ver tus francos.",
+            ya_activado: "Ese legajo ya tiene clave. Tocá \"Ya tengo clave\". Si no la creaste vos, avisale a Pablo.",
+            bloqueado: "Hubo demasiados intentos. Esperá 15 minutos.",
+            clave: "Elegí otra clave, de 8 caracteres o más."
+          }[out.error] || "No se pudo guardar la clave. Probá de nuevo en un rato.";
+          return;
+        }
+        document.getElementById("loginEmail").value = leg;
+        await signIn(leg + CONTROL_DOMAIN, clave, msg);
+        if (sessionActive) mostrarAlta(false);
+      } catch (e) {
+        msg.textContent = "No se pudo conectar. Revisá internet y probá de nuevo.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
     async function cerrarSesion() {
       await sb.auth.signOut({ scope: "local" });
@@ -1712,7 +1781,8 @@
     // Exponer funciones al ámbito global window para eventos onclick/oninput del HTML
     Object.assign(window, {
       entrar,
-      crearCuenta,
+      mostrarAlta,
+      activarControl,
       cerrarSesion,
       openDriveConfigModal,
       closeDriveConfigModal,
