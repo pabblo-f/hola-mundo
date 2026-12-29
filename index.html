@@ -275,7 +275,13 @@ table.comp tr.kv td:last-child{color:var(--ok);font-weight:600}table.comp tr.ka 
 .g td.k.chl{background-image:linear-gradient(light-dark(#2f6bff12,#5b8cff1c),light-dark(#2f6bff12,#5b8cff1c))}
 .g thead tr.shd th{font-size:12px;font-weight:700;padding:3px 0;background:light-dark(#f4f6fb,#182136);border-bottom:1px solid var(--line)}
 .g thead tr.shd th.nm{font-size:12px;color:var(--ink)}.g thead tr.shd th.nm small{color:var(--mut);font-weight:500}
-.g thead tr.shd th.neg{background:var(--red);color:#fff}.g thead tr.shd th.cero{color:var(--mut)}.g thead tr.shd th.pos{color:var(--ok)}
+.g thead tr.shd th.neg,.g thead tr.shd th.pos,.g thead tr.shd th.cero{color:inherit}
+.g thead tr.shd th .sv{display:inline-block;min-width:30px;padding:2px 6px;border-radius:999px;font-size:12px;font-weight:800;font-variant-numeric:tabular-nums;line-height:18px}
+.g thead tr.shd th.neg .sv{background:color-mix(in srgb,var(--red) calc(16% + var(--a)*72%),transparent);color:light-dark(#9f1d1d,#ffb4b4)}
+.g thead tr.shd th.neg .sv.fuerte{color:#fff}
+.g thead tr.shd th.pos .sv{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.g thead tr.shd th.cero .sv{background:var(--soft);color:var(--mut)}
+.g thead tr.shd th.nm .sdot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}.g thead tr.shd th.cero{color:var(--mut)}.g thead tr.shd th.pos{color:var(--ok)}
 .fx{font-size:11px;color:var(--mut)}
 </style>
 <section class="view" id="v-plan">
@@ -1029,7 +1035,7 @@ function renderPlan(R){
  $('svLine').innerHTML=`Servicios ${gs.map(g=>esc(g.cor)).join(' / ')}: hábil <b>${sv('hab')}</b> · sáb <b>${sv('sab')}</b> · dom <b>${sv('dom')}</b> · fer <b>${sv('fer')}</b> <button class="x" id="svEdit">Cambiar</button>`;
  const rol={};for(const p of puestos()){if(p.fq)rol[p.fq]=(rol[p.fq]?rol[p.fq]+', ':'')+'franquero '+p.cor;for(const r of p.res||[])rol[r]=(rol[r]?rol[r]+', ':'')+'reserva '+p.cor}
  let h=headHTML(n,fs).replace('</thead><tbody>','');
- for(const g of gs){const D=R.dias[g.id];h+=`<tr class="shd"><th class="nm">Saldo ${esc((g.cor||g.nom).toLowerCase())} <small>(rojo = faltan)</small></th><th></th>${Array.from({length:n},(_,i)=>{const o=D[i+1];const cp=compDia(R,i+1),ti=`${diaTxt(i+1)} · ${g.cor}: ${o.s0} servicios${o.ex?` + ${o.ex} guardia/refuerzo`:''} · ${o.pres} conductores${o.inn?` (${o.inn} vienen del otro turno)`:''}${o.out?` · ${o.out} pasan al otro turno`:''} · ${o.fr} de franco → ${o.sal<0?`faltan ${-o.sal}`:o.sal>0?`sobran ${o.sal}`:'justo'}${cp&&cp.k!=='ok'?'\n'+cp.txt:''}`;return`<th class="${o.sal<0?'neg':o.sal===0?'cero':'pos'}" title="${esc(ti)}">${o.sal}</th>`}).join('')}<th colspan="4"></th></tr>`}
+ for(const g of gs){const D=R.dias[g.id];h+=`<tr class="shd"><th class="nm"><i class="sdot ${gs.indexOf(g)?'gt':'gm'}"></i>Saldo ${esc((g.nom||g.cor).replace(/^conductores\s+/i,'').toLowerCase())} <small>− faltan · + sobran</small></th><th></th>${Array.from({length:n},(_,i)=>{const o=D[i+1];const cp=compDia(R,i+1),ti=`${diaTxt(i+1)} · ${g.cor}: ${o.s0} servicios${o.ex?` + ${o.ex} guardia/refuerzo`:''} · ${o.pres} conductores${o.inn?` (${o.inn} vienen del otro turno)`:''}${o.out?` · ${o.out} pasan al otro turno`:''} · ${o.fr} de franco → ${o.sal<0?`faltan ${-o.sal}`:o.sal>0?`sobran ${o.sal}`:'justo'}${cp&&cp.k!=='ok'?'\n'+cp.txt:''}`;const a=Math.min(1,Math.abs(o.sal)/8).toFixed(2);return`<th class="${o.sal<0?'neg':o.sal===0?'cero':'pos'}" title="${esc(ti)}"><span class="sv${o.sal<0&&a>=.5?' fuerte':''}" style="--a:${a}">${o.sal>0?'+'+o.sal:o.sal}</span></th>`}).join('')}<th colspan="4"></th></tr>`}
  h+='</thead><tbody>';
  for(const g of gs){if(fT&&fT!==g.id)continue;
   const L=A.filter(c=>c.tur===g.id&&(!qq||c.nom.toLowerCase().includes(qq)||String(c.leg).includes(qq)));
