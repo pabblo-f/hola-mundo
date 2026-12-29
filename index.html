@@ -608,6 +608,18 @@ dialog::backdrop{background:#0008}
 #mesFlot b{text-transform:capitalize;font-size:14px;font-weight:800;color:var(--pri);padding:0 6px;min-width:120px;text-align:center}
 @media (prefers-reduced-motion:reduce){#mesFlot{transition:none}}
 @media print{#mesFlot{display:none}}
+
+#irPlan{position:fixed;right:150px;bottom:16px;z-index:30;border-radius:999px;padding:10px 16px;font:inherit;font-weight:700;border:1px solid var(--line);background:var(--card);color:var(--pri);box-shadow:0 4px 14px #0004;cursor:pointer;display:none}
+#irPlan:hover{border-color:var(--pri)}
+#irPlan.on{display:block}
+#salPlan{position:fixed;top:10px;right:8px;z-index:47;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:800;line-height:1;box-shadow:0 4px 14px #0005;cursor:pointer;display:none;padding:0}
+#salPlan:hover{background:var(--red);color:#fff;border-color:var(--red)}
+#salPlan.on{display:block}
+body.foco{overflow:hidden}
+.gw.foco{position:fixed!important;inset:8px 48px 8px 8px!important;z-index:45;height:auto!important;max-height:none!important;background:var(--card);border-radius:12px;box-shadow:0 0 0 100vmax light-dark(#0b142640,#000a)}
+body.foco #subir,body.foco #mesFlot,body.foco #irPlan{display:none!important}
+body.foco #mkInd{z-index:48}
+@media print{#irPlan,#salPlan{display:none!important}}
 </style>
 <div id="prt"></div>
 <div id="toast" role="status"></div>
@@ -1500,9 +1512,28 @@ function irA(v){view=v;document.querySelectorAll('nav.tabs button').forEach(x=>x
 /* mes flotante (v26) */
 (function(){let f=null,raf=0;
  const upd=()=>{raf=0;f=f||document.getElementById('mesFlot');if(!f)return;const g=document.getElementById('grid'),th=g&&g.tHead;const vis=g&&g.offsetParent!==null;let show=false;
-  if(vis){const r=(g.closest('.gw')||g).getBoundingClientRect(),mc=g.querySelector('thead .mesc');const h=mc?mc.getBoundingClientRect():r;show=r.bottom>200&&r.top<innerHeight-100&&(h.bottom<2||h.top>innerHeight-2)}
+  if(vis){const r=(g.closest('.gw')||g).getBoundingClientRect(),mc=g.querySelector('thead .mesc');const h=mc?mc.getBoundingClientRect():r;show=!document.body.classList.contains('foco')&&r.bottom>200&&r.top<innerHeight-100&&(h.bottom<2||h.top>innerHeight-2)}
   f.querySelector('b').textContent=MESES[M-1]+' '+Y;f.classList.toggle('on',show)};
  const q=()=>{if(!raf)raf=requestAnimationFrame(upd)};addEventListener('scroll',q,{passive:true});addEventListener('resize',q);document.addEventListener('scroll',q,{passive:true,capture:true});setInterval(q,1500)})();
+/* modo planilla: botón flotante para entrar y X para salir (v27) */
+(function(){let bIr=null,bX=null,raf=0;
+ const gwP=()=>{const g=document.getElementById('grid');return g&&g.closest('.gw')};
+ const en=()=>document.body.classList.contains('foco');
+ const salir=()=>{const gw=gwP();document.body.classList.remove('foco');gw&&gw.classList.remove('foco');q();if(gw)gw.scrollIntoView({block:'start'})};
+ const entrar=()=>{const gw=gwP();if(!gw)return;document.body.classList.add('foco');gw.classList.add('foco');gw.focus?.({preventScroll:true});q()};
+ const mk=()=>{if(bIr)return;
+  bIr=document.createElement('button');bIr.id='irPlan';bIr.type='button';bIr.innerHTML='<span aria-hidden="true">📋</span> Planilla';bIr.title='Ir a la planilla de conductores (pantalla completa)';bIr.onclick=entrar;
+  bX=document.createElement('button');bX.id='salPlan';bX.type='button';bX.textContent='✕';bX.title='Salir de la planilla (Esc)';bX.setAttribute('aria-label','Salir de la planilla');bX.onclick=salir;
+  document.body.append(bIr,bX)};
+ const upd=()=>{raf=0;mk();const gw=gwP(),vis=!!(gw&&gw.getClientRects().length);
+  if(!vis&&en())salir();
+  let lejos=false;if(vis&&!en()){const r=gw.getBoundingClientRect();lejos=r.top>innerHeight*.25||r.bottom<innerHeight*.75}
+  bIr.classList.toggle('on',vis&&!en()&&lejos);bX.classList.toggle('on',en())};
+ const q=()=>{if(!raf)raf=requestAnimationFrame(upd)};
+ addEventListener('scroll',q,{passive:true});addEventListener('resize',q);document.addEventListener('scroll',q,{passive:true,capture:true});setInterval(q,1000);
+ addEventListener('keydown',e=>{if(e.key!=='Escape'||!en())return;const ind=document.getElementById('mkInd'),menu=document.getElementById('mkMenu');
+  if(menu&&!menu.hidden)return;if(document.querySelector('dialog[open]'))return;const fi=document.getElementById('ficha');if(fi&&!fi.hidden)return;
+  if(ind&&!ind.classList.contains('nada')&&!ind.hidden)return;e.preventDefault();e.stopPropagation();salir()},true)})();
 $('mPrev').onclick=()=>irMes(-1);document.addEventListener('click',e=>{const b=e.target.closest('.mesb');if(b){e.preventDefault();e.stopPropagation();irMes(+b.dataset.mes)}},true);$('mNext').onclick=()=>irMes(1);
 $('bUndo').onclick=undo;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
 $('bDist').onclick=async()=>{if(await confirmar('Distribuir francos',`Se recalculan los francos automáticos de ${MESES[M-1]} ${Y}. Los fijos, los puestos a mano, los pedidos, los cambios aprobados, los cursos, los días de delegado y las novedades se mantienen. Los rotativos reciben sus 6 francos aunque falten conductores; esos días quedan marcados para cubrir con extras.`))distribuir()};
@@ -1674,7 +1705,7 @@ $('dpNo').onclick=()=>$('dlgP').close();
 $('dpOk').onclick=()=>{const{leg,d}=pCell;$('dlgP').close();toast(guardarPedido(leg,d,$('dpM').value.trim()))};
 /* scroll unificado: primero baja la página hasta que la planilla ocupa la pantalla, después se mueve la planilla */
 (()=>{const top=()=>12;
- document.addEventListener('wheel',e=>{const gw=e.target.closest?.('.gw');if(!gw||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ document.addEventListener('wheel',e=>{if(document.body.classList.contains('foco'))return;const gw=e.target.closest?.('.gw');if(!gw||e.ctrlKey||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
   const y=gw.getBoundingClientRect().top,dy=e.deltaMode===1?e.deltaY*32:e.deltaY;
   if(dy>0&&y>top()+1){e.preventDefault();window.scrollBy({top:Math.min(dy,y-top()),behavior:'instant'})}
   else if(dy<0&&gw.scrollTop<=0&&scrollY>0){e.preventDefault();window.scrollBy({top:dy,behavior:'instant'})}},{passive:false});
