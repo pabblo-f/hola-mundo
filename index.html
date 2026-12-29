@@ -1500,7 +1500,7 @@ function irA(v){view=v;document.querySelectorAll('nav.tabs button').forEach(x=>x
 /* mes flotante (v26) */
 (function(){let f=null,raf=0;
  const upd=()=>{raf=0;f=f||document.getElementById('mesFlot');if(!f)return;const g=document.getElementById('grid'),th=g&&g.tHead;const vis=g&&g.offsetParent!==null;let show=false;
-  if(vis){const r=g.getBoundingClientRect(),h=th?th.getBoundingClientRect():r;show=r.top<-40&&r.bottom>200&&(h.bottom<4||h.top>innerHeight)}
+  if(vis){const r=(g.closest('.gw')||g).getBoundingClientRect(),mc=g.querySelector('thead .mesc');const h=mc?mc.getBoundingClientRect():r;show=r.bottom>200&&r.top<innerHeight-100&&(h.bottom<2||h.top>innerHeight-2)}
   f.querySelector('b').textContent=MESES[M-1]+' '+Y;f.classList.toggle('on',show)};
  const q=()=>{if(!raf)raf=requestAnimationFrame(upd)};addEventListener('scroll',q,{passive:true});addEventListener('resize',q);document.addEventListener('scroll',q,{passive:true,capture:true});setInterval(q,1500)})();
 $('mPrev').onclick=()=>irMes(-1);document.addEventListener('click',e=>{const b=e.target.closest('.mesb');if(b){e.preventDefault();e.stopPropagation();irMes(+b.dataset.mes)}},true);$('mNext').onclick=()=>irMes(1);
