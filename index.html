@@ -294,10 +294,10 @@ table.comp tr.kv td:last-child{color:var(--ok);font-weight:600}table.comp tr.ka 
  <div class="bar">
   <div class="chips brush" aria-label="Qué marcar en la planilla">
    <span class="lbl">Marcar:</span>
-   <button aria-pressed="true" data-b="FM"><span class="sw" style="background:var(--y)"></span>Franco</button>
-   <button aria-pressed="false" data-b="FF"><span class="sw" style="background:var(--fx)"></span>Franco fijo</button>
-   <button aria-pressed="false" data-b="FP"><span class="sw" style="background:light-dark(#c9f0d8,#17402a)"></span>Franco pedido</button>
-   <button aria-pressed="false" data-b="FE"><span class="sw" style="background:light-dark(#ffe1d4,#3d2216)"></span>Franco feriado</button>
+   <button aria-pressed="true" data-b="FM"><span class="sw" style="background:var(--fab);box-shadow:inset 0 0 0 2.5px var(--far)"></span>Franco</button>
+   <button aria-pressed="false" data-b="FF"><span class="sw" style="background:var(--ffb);box-shadow:inset 0 0 0 1px var(--fft)"></span>Franco fijo</button>
+   <button aria-pressed="false" data-b="FP"><span class="sw" style="background:var(--fpb);box-shadow:inset 0 0 0 1px var(--fpt)"></span>Franco pedido</button>
+   <button aria-pressed="false" data-b="FE"><span class="sw" style="background:var(--feb);box-shadow:inset 0 0 0 1px var(--fet)"></span>Franco feriado</button>
    <button aria-pressed="false" data-b="TF">Trabajó franco</button>
    <button aria-pressed="false" data-b="V">Vacaciones</button>
    <button aria-pressed="false" data-b="LO">Licencia</button>
@@ -324,7 +324,7 @@ table.comp tr.kv td:last-child{color:var(--ok);font-weight:600}table.comp tr.ka 
   </div>
  </div>
  <div class="gw"><table class="g" id="grid"></table></div>
- <p class="nota"><span class="sw" style="background:var(--fx)"></span>Franco fijo (con borde: puesto a mano) · <span class="sw" style="background:var(--y)"></span>Franco de la app · <span class="sw" style="background:var(--y);box-shadow:inset 0 0 0 2px #101418"></span>Franco a mano · <span class="sw" style="background:light-dark(#c9f0d8,#17402a)"></span><b>P</b> franco pedido · <b>FT</b> trabajó su franco (100 %) · <b>CTL/GAS</b> cubre control o gasolero ese día (no maneja) · <b>214/UTA</b> curso · <b>DEL</b> día de delegado · <b>FER</b> franco feriado (automático desde 8 años de antigüedad, o a mano; no cuenta dentro de los 6) · <b>V/LO/E/A/AU</b> novedades · <b>LF/LM/LN</b> licencia por fallecimiento, matrimonio, nacimiento · <b>LSG</b> licencia sin goce · <b>PG</b> permiso gremial · <b>SUS</b> suspendido · <b>LG</b> levanta gremio. Arrastrá para marcar varios días. <b>Saldo</b>: en rojo, cuántos conductores faltan ese día (se cubren con extras). Columna <b>Fco</b>: <span class="fco fo-ok">verde</span> tiene sus 6 · <span class="fco fo-falta">amarillo</span> le faltan · <span class="fco fo-mas">rojo</span> se pasa de 6 · <span class="fco fo-fij">gris</span> franco fijo con menos de 6 (los que falten se dan o se pagan, a tu criterio; cuando llega a 6 pasa a verde con ✓). Con el teclado: flechas para moverte y <b>barra espaciadora</b> para marcar la celda (también marca la celda donde está el mouse).</p>
+ <p class="nota"><span class="sw" style="background:var(--ffb);box-shadow:inset 0 0 0 1px var(--fft)"></span>Franco fijo (con borde: puesto a mano) · <span class="sw" style="background:var(--fab);box-shadow:inset 0 0 0 1px var(--fat)"></span>Franco de la app · <span class="sw" style="background:var(--fab);box-shadow:inset 0 0 0 2.5px var(--far)"></span>Franco a mano · <span class="sw" style="background:var(--fpb);box-shadow:inset 0 0 0 1px var(--fpt)"></span><b>P</b> franco pedido · <b>FT</b> trabajó su franco (100 %) · <b>CTL/GAS</b> cubre control o gasolero ese día (no maneja) · <b>214/UTA</b> curso · <b>DEL</b> día de delegado · <b>FER</b> franco feriado (automático desde 8 años de antigüedad, o a mano; no cuenta dentro de los 6) · <b>V/LO/E/A/AU</b> novedades · <b>LF/LM/LN</b> licencia por fallecimiento, matrimonio, nacimiento · <b>LSG</b> licencia sin goce · <b>PG</b> permiso gremial · <b>SUS</b> suspendido · <b>LG</b> levanta gremio. Arrastrá para marcar varios días. <b>Saldo</b>: en rojo, cuántos conductores faltan ese día (se cubren con extras). Columna <b>Fco</b>: <span class="fco fo-ok">verde</span> tiene sus 6 · <span class="fco fo-falta">amarillo</span> le faltan · <span class="fco fo-mas">rojo</span> se pasa de 6 · <span class="fco fo-fij">gris</span> franco fijo con menos de 6 (los que falten se dan o se pagan, a tu criterio; cuando llega a 6 pasa a verde con ✓). Con el teclado: flechas para moverte y <b>barra espaciadora</b> para marcar la celda (también marca la celda donde está el mouse).</p>
 </section>
 
 <style>
@@ -385,10 +385,10 @@ table.comp tr.kv td:last-child{color:var(--ok);font-weight:600}table.comp tr.ka 
  </div>
  <div class="bar"><div class="chips brush" aria-label="Qué marcar">
    <span class="lbl">Marcar:</span>
-   <button aria-pressed="true" data-b="FM"><span class="sw" style="background:var(--y)"></span>Franco</button>
-   <button aria-pressed="false" data-b="FF"><span class="sw" style="background:var(--fx)"></span>Franco fijo</button>
+   <button aria-pressed="true" data-b="FM"><span class="sw" style="background:var(--fab);box-shadow:inset 0 0 0 2.5px var(--far)"></span>Franco</button>
+   <button aria-pressed="false" data-b="FF"><span class="sw" style="background:var(--ffb);box-shadow:inset 0 0 0 1px var(--fft)"></span>Franco fijo</button>
    <button aria-pressed="false" data-b="FP">Franco pedido</button>
-   <button aria-pressed="false" data-b="FE"><span class="sw" style="background:light-dark(#ffe1d4,#3d2216)"></span>Franco feriado</button>
+   <button aria-pressed="false" data-b="FE"><span class="sw" style="background:var(--feb);box-shadow:inset 0 0 0 1px var(--fet)"></span>Franco feriado</button>
    <button aria-pressed="false" data-b="TF">Trabajó franco</button>
    <button aria-pressed="false" data-b="V">Vacaciones</button>
    <button aria-pressed="false" data-b="E">Enfermo</button>
@@ -585,6 +585,29 @@ dialog::backdrop{background:#0008}
  .ptab tr{break-inside:avoid}
  .pbloque{break-inside:auto}
 }
+
+/* colores de francos (v26) */
+:root{--fab:light-dark(#d3f4e4,#0f3a30);--fat:light-dark(#05764f,#74e8bd);--far:light-dark(#12b981,#34d399);
+--ffb:light-dark(#e2e7ff,#262b5e);--fft:light-dark(#3437c9,#c9d2ff);--ffr:light-dark(#6366f1,#8b93ff);
+--fpb:light-dark(#f2e5ff,#35204e);--fpt:light-dark(#7b22c9,#e4c9ff);
+--feb:light-dark(#fff1c7,#3a2b07);--fet:light-dark(#9a5800,#fcd34d)}
+.g .fa,.g td.k.fa{background:var(--fab);color:var(--fat);font-weight:800}
+.g td.k.fm{background:var(--fab);color:var(--fat);font-weight:800;box-shadow:inset 0 0 0 2px var(--card),inset 0 0 0 3.5px var(--far)}
+.g .ff,.g td.k.ff{background:var(--ffb);color:var(--fft);font-weight:800}
+.g td.k.ff.fxm{box-shadow:inset 0 0 0 2px var(--card),inset 0 0 0 3.5px var(--ffr)}
+.g .fp,.g td.k.fp{background:var(--fpb);color:var(--fpt);font-weight:800}
+.g .fe,.g td.k.fe{background:var(--feb);color:var(--fet)}
+.g thead th.mesh{vertical-align:middle}
+.mesc{display:flex;align-items:center;gap:4px;white-space:nowrap}
+.mesc b{text-transform:capitalize;font-size:14px;font-weight:800;color:var(--pri);letter-spacing:.01em;min-width:118px;text-align:center}
+.mesb{border:0;background:var(--soft);color:var(--ink);width:24px;height:24px;border-radius:7px;font-size:16px;font-weight:800;line-height:1;cursor:pointer;padding:0}
+.mesb:hover{background:var(--pri);color:#fff}
+
+#mesFlot{position:fixed;top:10px;left:50%;transform:translate(-50%,-140%);z-index:40;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:999px;background:var(--card);border:1px solid var(--line);box-shadow:var(--sh,0 6px 20px #0005);transition:transform .2s ease}
+#mesFlot.on{transform:translate(-50%,0)}
+#mesFlot b{text-transform:capitalize;font-size:14px;font-weight:800;color:var(--pri);padding:0 6px;min-width:120px;text-align:center}
+@media (prefers-reduced-motion:reduce){#mesFlot{transition:none}}
+@media print{#mesFlot{display:none}}
 </style>
 <div id="prt"></div>
 <div id="toast" role="status"></div>
@@ -996,9 +1019,9 @@ const seg=activos().filter(c=>esConductor(c)&&R.cond[c.leg].mx>cfg.seg);
  const resumen=[out.length?(dosT?`faltan conductores en ${dias.length} días (${nRes} se cubren con el otro turno${nExt?` · ${nExt} extras`:''})`:`faltan conductores en ${out.length} días`):"",R.cov.falta.length?`${R.cov.falta.length} días de puestos sin cubrir`:"",seg.length?`${seg.length} con más de ${cfg.seg} días seguidos`:"",mas.length?`${mas.length} con más de ${cfg.fpm||6} francos`:"",vpf.length?`${vpf.length} sin franco antes de vacaciones`:"",sdf.length?`${sdf.length} sin sábado o domingo de franco`:"",pegs.length?`${pegs.length} con francos pegados`:""].filter(Boolean).join(" · ");
  return`<details class="alertas" ${innerWidth>900?"open":""}><summary><b>Alertas:</b> ${resumen}</summary><div class="alin">${dosT?tabla:`<b>Faltan conductores:</b>${out.map(a=>`<span class="pill r">${diaTxt(a.d)} · ${esc(a.g.cor)}: ${a.f}</span>`).join('')||'<span class="lbl">ninguno</span>'}`}${pc?` <b style="margin-left:8px">Puestos:</b>${pc}`:''}${sp}${pgp}${sdp}${vpp}${mp}</div></details>`}
 
-function headHTML(n,fs){let h='<thead><tr><th class="nm">Persona</th><th class="fxh">Fijo</th>';
+function headHTML(n,fs){let h=`<thead><tr><th class="nm mesh"><span class="mesc"><button type="button" class="mesb" data-mes="-1" aria-label="Mes anterior">‹</button><b>${MESES[M-1]} ${Y}</b><button type="button" class="mesb" data-mes="1" aria-label="Mes siguiente">›</button></span></th><th class="fxh">Fijo</th>`;
  for(let d=1;d<=n;d++){const tp=tipo(d,fs);h+=`<th class="${tp==='hab'?'':tp}${ymd(d)===HOYF()?' hoy':''}" data-d="${d}" title="${ymd(d)===HOYF()?'Hoy':''}${tp==='fer'?esc(ferNom(ymd(d))):''}">${DL[dow(d)]}<br>${d}</th>`}
- return h+'<th class="st" title="Francos del mes">Fco</th><th class="st" title="Francos en sábado, domingo o feriado">FDS</th><th class="st" title="Máximo de días seguidos trabajados">Seg</th><th class="st" title="Francos que faltan asignar">Falta</th></tr></thead><tbody>'}
+ return h+'<th class="st" title="Francos del mes">Fco</th><th class="st" title="Máximo de días seguidos trabajados">Seg</th><th class="st" title="Francos que faltan asignar">Falta</th></tr></thead><tbody>'}
 function celda(c,d,fs){const v=cod(c,d),tp=tipo(d,fs);let cl='',tx='',ti='';
  if(v==='FF'){cl=mes.asig[c.leg]?.[d]==='FF'?'ff fxm':'ff';tx='F';ti=cl==='ff'?'Franco fijo ('+FIJOS[c.fijo||'']+')':'Franco fijo puesto a mano'}else if(v==='F'){cl='fa';tx='F'}else if(v==='FM'){cl='fm';tx='F'}
  else if(v==='FP'){cl='fp';tx='P';ti='Pedido: '+((mes.ped||[]).find(p=>p.leg===c.leg&&+p.d===d)?.mot||'')}
@@ -1021,9 +1044,9 @@ function estFr(c,r){const lim=cfg.fpm||6,fijo=c.fijo&&!cfg.comp;
  return{k:'fo-ok',f:'<span class="fco fo-ok">✓</span>',t:`Tiene sus ${r.fr} francos`}}
 function filaP(c,R,n,fs,tag){const r=R.cond[c.leg],lim=cfg.delDias||5;const dgt=esDel(c.leg)?`<em class="dgx ${r.dg>lim?'bad':''}" title="Delegado: ${r.dg} de ${lim} días">DEL ${r.dg}/${lim}</em>`:'';let h=`<tr><th class="nm" data-ficha="${esc(c.leg)}" title="${esc(c.nom)} · tocá para ver su ficha"><small>${esc(c.leg)}</small>${esc(c.nom)}${dgt}${tag?`<em>${esc(tag)}</em>`:''}</th><td class="fx">${FCORTO[c.fijo||'']}</td>`;
  for(let d=1;d<=n;d++)h+=celda(c,d,fs);
- const ef=estFr(c,r);return h+`<td class="st" title="${ef.t}"><span class="fco ${ef.k}">${r.fr}</span></td><td class="st">${r.fds}</td><td class="st ${r.mx>cfg.seg?'bad segb':''}" ${r.runs.length?`data-segl="${esc(c.leg)}" data-segs="${r.runs[0].s}" data-sege="${r.runs[0].e}"`:''} title="${esc(r.runs.length?r.runs.map(t=>segInfo(t).largo).join('\n')+'\nTocá para verlo en la planilla.':r.prev?`Incluye ${r.prev} días seguidos trabajados al final de ${PREV.nom}`:'Máximo de días seguidos trabajados')}">${r.mx}${r.prev?'<sup style="color:var(--mut)">+</sup>':''}</td><td class="st" title="${ef.t}">${ef.f}</td></tr>`}
+ const ef=estFr(c,r);return h+`<td class="st" title="${ef.t}"><span class="fco ${ef.k}">${r.fr}</span></td><td class="st ${r.mx>cfg.seg?'bad segb':''}" ${r.runs.length?`data-segl="${esc(c.leg)}" data-segs="${r.runs[0].s}" data-sege="${r.runs[0].e}"`:''} title="${esc(r.runs.length?r.runs.map(t=>segInfo(t).largo).join('\n')+'\nTocá para verlo en la planilla.':r.prev?`Incluye ${r.prev} días seguidos trabajados al final de ${PREV.nom}`:'Máximo de días seguidos trabajados')}">${r.mx}${r.prev?'<sup style="color:var(--mut)">+</sup>':''}</td><td class="st" title="${ef.t}">${ef.f}</td></tr>`}
 function pieG(g,R,n){const D=R.dias[g.id];
- const fila=(lbl,f,cls)=>{let s=`<tr class="ft ${cls||''}"><th class="nm">${lbl}</th><td></td>`;for(let d=1;d<=n;d++)s+=f(D[d]);return s+'<td colspan="4"></td></tr>'};
+ const fila=(lbl,f,cls)=>{let s=`<tr class="ft ${cls||''}"><th class="nm">${lbl}</th><td></td>`;for(let d=1;d<=n;d++)s+=f(D[d]);return s+'<td colspan="3"></td></tr>'};
  return fila('Servicios',o=>`<td>${o.s}</td>`)+fila('Conductores disponibles',o=>`<td>${o.pres}</td>`)+fila('Francos que entran',o=>`<td>${o.cupo}</td>`)+fila('Francos dados',o=>`<td>${o.fr}</td>`)}
 
 function renderPlan(R){
@@ -1035,11 +1058,11 @@ function renderPlan(R){
  $('svLine').innerHTML=`Servicios ${gs.map(g=>esc(g.cor)).join(' / ')}: hábil <b>${sv('hab')}</b> · sáb <b>${sv('sab')}</b> · dom <b>${sv('dom')}</b> · fer <b>${sv('fer')}</b> <button class="x" id="svEdit">Cambiar</button>`;
  const rol={};for(const p of puestos()){if(p.fq)rol[p.fq]=(rol[p.fq]?rol[p.fq]+', ':'')+'franquero '+p.cor;for(const r of p.res||[])rol[r]=(rol[r]?rol[r]+', ':'')+'reserva '+p.cor}
  let h=headHTML(n,fs).replace('</thead><tbody>','');
- for(const g of gs){const D=R.dias[g.id];h+=`<tr class="shd"><th class="nm"><i class="sdot ${gs.indexOf(g)?'gt':'gm'}"></i>Saldo ${esc((g.nom||g.cor).replace(/^conductores\s+/i,'').toLowerCase())} <small>− faltan · + sobran</small></th><th></th>${Array.from({length:n},(_,i)=>{const o=D[i+1];const cp=compDia(R,i+1),ti=`${diaTxt(i+1)} · ${g.cor}: ${o.s0} servicios${o.ex?` + ${o.ex} guardia/refuerzo`:''} · ${o.pres} conductores${o.inn?` (${o.inn} vienen del otro turno)`:''}${o.out?` · ${o.out} pasan al otro turno`:''} · ${o.fr} de franco → ${o.sal<0?`faltan ${-o.sal}`:o.sal>0?`sobran ${o.sal}`:'justo'}${cp&&cp.k!=='ok'?'\n'+cp.txt:''}`;const a=Math.min(1,Math.abs(o.sal)/8).toFixed(2);return`<th class="${o.sal<0?'neg':o.sal===0?'cero':'pos'}" title="${esc(ti)}"><span class="sv${o.sal<0&&a>=.5?' fuerte':''}" style="--a:${a}">${o.sal>0?'+'+o.sal:o.sal}</span></th>`}).join('')}<th colspan="4"></th></tr>`}
+ for(const g of gs){const D=R.dias[g.id];h+=`<tr class="shd"><th class="nm"><i class="sdot ${gs.indexOf(g)?'gt':'gm'}"></i>Saldo ${esc((g.nom||g.cor).replace(/^conductores\s+/i,'').toLowerCase())} <small>− faltan · + sobran</small></th><th></th>${Array.from({length:n},(_,i)=>{const o=D[i+1];const cp=compDia(R,i+1),ti=`${diaTxt(i+1)} · ${g.cor}: ${o.s0} servicios${o.ex?` + ${o.ex} guardia/refuerzo`:''} · ${o.pres} conductores${o.inn?` (${o.inn} vienen del otro turno)`:''}${o.out?` · ${o.out} pasan al otro turno`:''} · ${o.fr} de franco → ${o.sal<0?`faltan ${-o.sal}`:o.sal>0?`sobran ${o.sal}`:'justo'}${cp&&cp.k!=='ok'?'\n'+cp.txt:''}`;const a=Math.min(1,Math.abs(o.sal)/8).toFixed(2);return`<th class="${o.sal<0?'neg':o.sal===0?'cero':'pos'}" title="${esc(ti)}"><span class="sv${o.sal<0&&a>=.5?' fuerte':''}" style="--a:${a}">${o.sal>0?'+'+o.sal:o.sal}</span></th>`}).join('')}<th colspan="3"></th></tr>`}
  h+='</thead><tbody>';
  for(const g of gs){if(fT&&fT!==g.id)continue;
   const L=A.filter(c=>c.tur===g.id&&(!qq||c.nom.toLowerCase().includes(qq)||String(c.leg).includes(qq)));
-  h+=`<tr class="grp"><th class="nm" colspan="2">${esc(g.nom)} · ${A.filter(c=>c.tur===g.id).length}</th><td colspan="${n+4}"></td></tr>`;
+  h+=`<tr class="grp"><th class="nm" colspan="2">${esc(g.nom)} · ${A.filter(c=>c.tur===g.id).length}</th><td colspan="${n+3}"></td></tr>`;
   for(const c of L)h+=filaP(c,R,n,fs,rol[c.leg]);
   h+=pieG(g,R,n)}
  $('grid').innerHTML=h+'</tbody>';
@@ -1076,14 +1099,14 @@ function renderPue(R){renderAcc();
  $('pBr').innerHTML=puestos().map(g=>`<button aria-pressed="${brush==='@'+g.id}" data-b="@${esc(g.id)}"><span class="sw" style="background:light-dark(#eadcff,#2c2140)"></span>Cubre ${esc(g.nom.toLowerCase())}</button>`).join('');
  let h=headHTML(n,fs);const ya=new Set();
  for(const g of puestos()){const T=A.filter(c=>c.tur===g.id),by=R.cov.by[g.id]||{},ov=mes.cov?.[g.id]||{};
-  h+=`<tr class="grp"><th class="nm" colspan="2">${esc(g.nom)}</th><td colspan="${n+4}" class="lbl">${esc(g.ini||'')} a ${esc(g.fin||'')} h</td></tr>`;
+  h+=`<tr class="grp"><th class="nm" colspan="2">${esc(g.nom)}</th><td colspan="${n+3}" class="lbl">${esc(g.ini||'')} a ${esc(g.fin||'')} h</td></tr>`;
   for(const c of T)h+=filaP(c,R,n,fs,'titular');
   h+=`<tr class="cov"><th class="nm">Cubre</th><td></td>`;
   for(let d=1;d<=n;d++){const w=by[d];
    if(w===undefined)h+=`<td class="kc" data-g="${esc(g.id)}" data-d="${d}" title="Tocá para elegir quién cubre"></td>`;
    else if(w===null)h+=`<td class="kc fal" data-g="${esc(g.id)}" data-d="${d}" title="El titular no está: tocá para elegir quién cubre">?</td>`;
    else h+=`<td class="kc ${ov[d]?'ovr':''}" data-g="${esc(g.id)}" data-d="${d}" title="${esc(ch[w]?.nom||w)}${ov[d]?' (elegido a mano)':''}">${esc(corto(w))}</td>`}
-  h+='<td colspan="4"></td></tr>';
+  h+='<td colspan="3"></td></tr>';
   for(const[l,tag]of[[g.fq,'franquero'],...(g.res||[]).map(r=>[r,'reserva'])]){const c=ch[l];if(!c||c.act===false)continue;h+=filaP(c,R,n,fs,tag+(ya.has(l)?' (repetido)':''));ya.add(l)}}
  $('gridP').innerHTML=h+'</tbody>'}
 
@@ -1474,7 +1497,13 @@ function confirmar(t,b){return new Promise(r=>{$('dT').textContent=t;$('dB').tex
  const fin=v=>{d.close();$('dOk').onclick=$('dNo').onclick=null;r(v)};$('dOk').onclick=()=>fin(true);$('dNo').onclick=()=>fin(false)})}
 function irMes(k){M+=k;if(M>12){M=1;Y++}if(M<1){M=12;Y--}try{localStorage.setItem(LK+':mes',key())}catch(e){}subMes()}
 function irA(v){view=v;document.querySelectorAll('nav.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.v===v));document.querySelectorAll('.view').forEach(x=>x.hidden=x.id!=='v-'+v);render();mkCerrar();ponerAtajos();mkInd()}
-$('mPrev').onclick=()=>irMes(-1);$('mNext').onclick=()=>irMes(1);
+/* mes flotante (v26) */
+(function(){let f=null,raf=0;
+ const upd=()=>{raf=0;f=f||document.getElementById('mesFlot');if(!f)return;const g=document.getElementById('grid'),th=g&&g.tHead;const vis=g&&g.offsetParent!==null;let show=false;
+  if(vis){const r=g.getBoundingClientRect(),h=th?th.getBoundingClientRect():r;show=r.top<-40&&r.bottom>200&&(h.bottom<4||h.top>innerHeight)}
+  f.querySelector('b').textContent=MESES[M-1]+' '+Y;f.classList.toggle('on',show)};
+ const q=()=>{if(!raf)raf=requestAnimationFrame(upd)};addEventListener('scroll',q,{passive:true});addEventListener('resize',q);document.addEventListener('scroll',q,{passive:true,capture:true});setInterval(q,1500)})();
+$('mPrev').onclick=()=>irMes(-1);document.addEventListener('click',e=>{const b=e.target.closest('.mesb');if(b){e.preventDefault();e.stopPropagation();irMes(+b.dataset.mes)}},true);$('mNext').onclick=()=>irMes(1);
 $('bUndo').onclick=undo;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
 $('bDist').onclick=async()=>{if(await confirmar('Distribuir francos',`Se recalculan los francos automáticos de ${MESES[M-1]} ${Y}. Los fijos, los puestos a mano, los pedidos, los cambios aprobados, los cursos, los días de delegado y las novedades se mantienen. Los rotativos reciben sus 6 francos aunque falten conductores; esos días quedan marcados para cubrir con extras.`))distribuir()};
 $('bSalir').onclick=async()=>{if(sb){await sb.auth.signOut();location.reload()}};
@@ -1762,5 +1791,6 @@ init();
 }
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('[data-hot]').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<div id="mesFlot" aria-live="polite"><button type="button" class="mesb" data-mes="-1" aria-label="Mes anterior">‹</button><b></b><button type="button" class="mesb" data-mes="1" aria-label="Mes siguiente">›</button></div>
 </body>
 </html>
