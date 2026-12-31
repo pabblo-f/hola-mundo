@@ -626,6 +626,21 @@ body.foco #mkInd{z-index:48}
 #mkMenu .mkund{flex:none;font-weight:700;color:var(--pri);border-color:color-mix(in srgb,var(--pri) 45%,var(--line))}
 #mkMenu .mkund kbd{font:inherit;font-size:11px;color:var(--mut);font-weight:600;margin-left:2px}
 #mkMenu .mkund:disabled{opacity:.45;cursor:default;color:var(--mut)}
+
+.kpi.kpp{overflow:visible;z-index:20;cursor:help}
+.kpi.kpp .kpop{position:absolute;left:-1px;top:calc(100% + 6px);width:max(100%,330px);max-height:min(360px,60vh);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px #0007;padding:8px;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .12s,transform .12s,visibility 0s .12s;cursor:default}
+.kpi.kpp:hover .kpop,.kpi.kpp:focus-within .kpop{opacity:1;visibility:visible;transform:none;transition:opacity .12s,transform .12s}
+.kpi.kpp .kpop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
+.kpop .kph{font-size:12px;font-weight:800;color:var(--mut);padding:2px 6px 6px}
+.kpop ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.kpop button{all:unset;box-sizing:border-box;width:100%;display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:8px;font-size:13px;cursor:pointer}
+.kpop button:hover,.kpop button:focus-visible{background:var(--soft)}
+.kpop .kl{color:var(--mut);font-size:11px;font-variant-numeric:tabular-nums;min-width:32px}
+.kpop .kn{flex:1;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kpop .kt{color:var(--mut);font-size:12px;white-space:nowrap}
+.kpop .kf{font-weight:800;font-size:12px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--red) 22%,transparent);color:light-dark(#9f1d1d,#ffb4b4)}
+.kpop .kpf{font-size:11px;color:var(--mut);padding:6px 6px 2px}
+@media (prefers-reduced-motion:reduce){.kpi.kpp .kpop{transition:none}}
 </style>
 <div id="prt"></div>
 <div id="toast" role="status"></div>
@@ -984,7 +999,9 @@ function renderKpis(R){queueMicrotask(animKpis);const t=R.tot;
  <div data-ic="🗓️" class="kpi"><span>Francos que entran en el mes</span><b>${t.cupo}</b><small>${pt(o=>Math.max(0,o.cupo))}</small></div>
  <div data-ic="🎯" class="kpi"><span>Francos que corresponden</span><b>${t.req}</b><small>${activos().length} personas activas</small></div>
  <div data-ic="✅" class="kpi"><span>Asignados</span><b>${t.asig}</b><small>${pt(o=>o.fr)}</small></div>
- <div data-ic="⏳" class="kpi ${t.falt?'hot':''}"><span>Faltan asignar</span><b>${t.falt}</b><small>${t.falt?'tocá "Distribuir francos"':'todos completos'}</small></div>
+ ${(()=>{const fl=activos().filter(c=>R.cond[c.leg]?.falt>0).sort((x,y)=>R.cond[y.leg].falt-R.cond[x.leg].falt||(+x.leg)-(+y.leg));
+ const lst=fl.length?`<div class="kpop" role="tooltip"><div class="kph">Les faltan francos · ${fl.length} ${fl.length===1?'persona':'personas'}</div><ul>${fl.map(c=>{const k=R.cond[c.leg];return`<li><button type="button" data-kf="${esc(c.leg)}"><span class="kl">${esc(c.leg)}</span> <span class="kn">${esc(c.nom)}</span><span class="kt">${k.fr} de ${k.req}</span><span class="kf">−${k.falt}</span></button></li>`}).join('')}</ul><div class="kpf">Tocá un nombre para ver su ficha</div></div>`:'';
+ return`<div data-ic="⏳" class="kpi ${t.falt?'hot kpp':''}"${fl.length?' tabindex="0" aria-label="Faltan asignar: ver quiénes"':''}><span>Faltan asignar</span><b>${t.falt}</b><small>${t.falt?(fl.length?`a ${fl.length} ${fl.length===1?'persona':'personas'} · pasá el cursor para ver quiénes`:'tocá "Distribuir francos"'):'todos completos'}</small>${lst}</div>`})()}
  ${(()=>{const xn=extrasNetos(R);return`<div data-ic="🚌" class="kpi ${xn?'hot':''}"><span>Servicios a cubrir con extras</span><b>${xn}</b><small>${t.ext?(xn<t.ext?`pasando conductores entre turnos · sin pasar serían ${t.ext}`:`en ${t.rojo} días · ver alertas`):'no faltan conductores'}</small></div>`})()}
  <div data-ic="🛡️" class="kpi ${t.sinCub?'bad':''}"><span>Controles / gasolero sin cubrir</span><b>${t.sinCub}</b><small>${t.tf} francos trabajados (100 %)</small></div>`}
 
@@ -1540,7 +1557,7 @@ function irA(v){view=v;document.querySelectorAll('nav.tabs button').forEach(x=>x
  addEventListener('keydown',e=>{if(e.key!=='Escape'||!en())return;const ind=document.getElementById('mkInd'),menu=document.getElementById('mkMenu');
   if(menu&&!menu.hidden)return;if(document.querySelector('dialog[open]'))return;const fi=document.getElementById('ficha');if(fi&&!fi.hidden)return;
   if(ind&&!ind.classList.contains('nada')&&!ind.hidden)return;e.preventDefault();e.stopPropagation();salir()},true)})();
-$('mPrev').onclick=()=>irMes(-1);document.addEventListener('click',e=>{const b=e.target.closest('.mesb');if(b){e.preventDefault();e.stopPropagation();irMes(+b.dataset.mes)}},true);$('mNext').onclick=()=>irMes(1);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-kf]');if(b){e.preventDefault();b.blur();abrirFicha(b.dataset.kf)}});$('mPrev').onclick=()=>irMes(-1);document.addEventListener('click',e=>{const b=e.target.closest('.mesb');if(b){e.preventDefault();e.stopPropagation();irMes(+b.dataset.mes)}},true);$('mNext').onclick=()=>irMes(1);
 $('bUndo').onclick=undo;addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key==='z'&&!/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)){e.preventDefault();undo()}});
 $('bDist').onclick=async()=>{if(await confirmar('Distribuir francos',`Se recalculan los francos automáticos de ${MESES[M-1]} ${Y}. Los fijos, los puestos a mano, los pedidos, los cambios aprobados, los cursos, los días de delegado y las novedades se mantienen. Los rotativos reciben sus 6 francos aunque falten conductores; esos días quedan marcados para cubrir con extras.`))distribuir()};
 $('bSalir').onclick=async()=>{if(sb){await sb.auth.signOut();location.reload()}};
