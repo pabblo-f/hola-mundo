@@ -644,6 +644,11 @@ body.foco #mkInd{z-index:48}
 @media (prefers-reduced-motion:reduce){.kpi.kpp .kpop{transition:none}}
 
 .g td.kc.ns{background:light-dark(#e6eaf2,#232b3b);color:var(--mut);font-size:10px;font-weight:800;letter-spacing:.03em}
+
+.g tr.ft td.pmas{color:var(--ok);font-weight:700}
+.g tr.ft td.pmen{color:var(--org,#f59e0b);font-weight:700}
+.g tr.ft td.pcero{color:var(--mut)}
+.g tr.ft td.neg{color:var(--red);font-weight:800}
 </style>
 <div id="prt"></div>
 <div id="toast" role="status"></div>
@@ -1090,7 +1095,15 @@ function filaP(c,R,n,fs,tag){const r=R.cond[c.leg],lim=cfg.delDias||5;const dgt=
  const ef=estFr(c,r);return h+`<td class="st" title="${ef.t}"><span class="fco ${ef.k}">${r.fr}</span></td><td class="st ${r.mx>cfg.seg?'bad segb':''}" ${r.runs.length?`data-segl="${esc(c.leg)}" data-segs="${r.runs[0].s}" data-sege="${r.runs[0].e}"`:''} title="${esc(r.runs.length?r.runs.map(t=>segInfo(t).largo).join('\n')+'\nTocá para verlo en la planilla.':r.prev?`Incluye ${r.prev} días seguidos trabajados al final de ${PREV.nom}`:'Máximo de días seguidos trabajados')}">${r.mx}${r.prev?'<sup style="color:var(--mut)">+</sup>':''}</td><td class="st" title="${ef.t}">${ef.f}</td></tr>`}
 function pieG(g,R,n){const D=R.dias[g.id];
  const fila=(lbl,f,cls)=>{let s=`<tr class="ft ${cls||''}"><th class="nm">${lbl}</th><td></td>`;for(let d=1;d<=n;d++)s+=f(D[d]);return s+'<td colspan="3"></td></tr>'};
- return fila('Servicios',o=>`<td>${o.s}</td>`)+fila('Conductores disponibles',o=>`<td>${o.pres}</td>`)+fila('Francos que entran',o=>`<td>${o.cupo}</td>`)+fila('Francos dados',o=>`<td>${o.fr}</td>`)}
+ const gs=gCond(),otro=gs.find(x=>x!==g),oN=otro?(otro.nom||otro.cor).replace(/^conductores\s+/i,'').toLowerCase():'otro turno';
+ let hayP=false;for(let d=1;d<=n;d++)if(D[d]?.inn||D[d]?.out){hayP=true;break}
+ const pas=o=>{const v=(o.inn||0)-(o.out||0);return v?`<td class="${v>0?'pmas':'pmen'}" title="${v>0?`${v} de la ${oN} vienen a este turno`:`${-v} pasan a la ${oN}`}">${v>0?'+'+v:v}</td>`:'<td class="pcero">·</td>'};
+ return fila('Servicios',o=>`<td title="${o.ex?`${o.s0} servicios + ${o.ex} de guardias y refuerzo`:`${o.s} servicios`}">${o.s}</td>`)
+  +fila('Disponibles del turno',o=>`<td title="Conductores del turno sin licencia, vacaciones, FER ni otra novedad (todavía sin restar los francos)">${o.pres-(o.inn||0)+(o.out||0)}</td>`)
+  +(hayP?fila(`Pasan de / a la ${esc(oN)}`,pas,'fpas'):'')
+  +fila('Francos que entran',o=>o.cupo<0?`<td class="neg" title="No entra ningún franco: faltan ${-o.cupo} conductores">—</td>`:`<td title="Disponibles${hayP?' + pases':''} − servicios">${o.cupo}</td>`)
+  +fila('Francos dados',o=>`<td>${o.fr}</td>`)
+  +fila('Trabajan',o=>{const t=o.pres-o.fr,v=t-o.s;return`<td class="${v<0?'neg':''}" title="Trabajan ${t} para ${o.s} servicios: ${v<0?`faltan ${-v}`:v?`sobran ${v}`:'justo'}"><b>${t}</b></td>`},'ftrab')}
 
 function renderPlan(R){
  const n=dim(),fs=ferSet(),A=activos(),qq=q.trim().toLowerCase(),gs=gConMiembros();
