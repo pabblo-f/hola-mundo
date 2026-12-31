@@ -642,6 +642,8 @@ body.foco #mkInd{z-index:48}
 .kpop .kf{font-weight:800;font-size:12px;padding:1px 7px;border-radius:999px;background:color-mix(in srgb,var(--red) 22%,transparent);color:light-dark(#9f1d1d,#ffb4b4)}
 .kpop .kpf{font-size:11px;color:var(--mut);padding:6px 6px 2px}
 @media (prefers-reduced-motion:reduce){.kpi.kpp .kpop{transition:none}}
+
+.g td.kc.ns{background:light-dark(#e6eaf2,#232b3b);color:var(--mut);font-size:10px;font-weight:800;letter-spacing:.03em}
 </style>
 <div id="prt"></div>
 <div id="toast" role="status"></div>
@@ -751,15 +753,20 @@ function codYM(c,y,m,d,asig,cov){const ds=ymdYM(y,m,d);let v=asig?.[c.leg]?.[d];
 const cod=(c,d)=>codYM(c,Y,M,d,mes.asig,COV);
 
 function computeCov(y,m,md){
- const map={},by={},falta=[],ov=md.cov||{},asig=md.asig||{},n=dimYM(y,m),A=activos();
+ const map={},by={},falta=[],ns={},fsC=ferSet(),ov=md.cov||{},asig=md.asig||{},n=dimYM(y,m),A=activos();
  for(const g of puestos()){by[g.id]={};const T=A.filter(c=>c.tur===g.id);
   for(let d=1;d<=n;d++){
    const need=T.length>0&&T.every(t=>{const v=codYM(t,y,m,d,asig,null);return esF(v)||noManeja(v)});
    const libre=l=>{const c=ch[l];if(!c||c.act===false||c.tur===g.id||map[l]?.[d])return false;const b=codYM(c,y,m,d,asig,null);return b===''||b==='T'};
    const o=ov[g.id]?.[d];
-   if(o&&o!=='-'&&libre(o)){by[g.id][d]=o;(map[o]??={})[d]=g.id}
+   if(o==='NS'&&esGas(g)&&tipoYM(y,m,d,fsC)==='fer'){(ns[g.id]??={})[d]=true;continue}
+   if(o&&o!=='-'&&o!=='NS'&&libre(o)){by[g.id][d]=o;(map[o]??={})[d]=g.id}
    else if(need){by[g.id][d]=null;falta.push([g.id,d])}}}
- return{map,by,falta}}
+ return{map,by,falta,ns}}
+const esGas=g=>!!g&&(g.id==='CB'||/gasol/i.test(g.nom||''));
+function toggleNS(gid,d){const g=grp(gid);if(!esGas(g))return toast('Este marcador es solo para el gasolero');
+ if(tipoYM(Y,M,d,ferSet())!=='fer')return toast(`El ${diaTxt(d)} no es feriado: este marcador es solo para feriados`);
+ const ov=(mes.cov[gid]??={});snap();if(ov[d]==='NS'){delete ov[d];toast(`${diaTxt(d)}: vuelve a pedirse gasolero`)}else{ov[d]='NS';toast(`${diaTxt(d)}: no se pide gasolero`)}saveMes();render()}
 
 function stats(y,m,md,ini){
  md=md||{};const asig=md.asig||{},n=dimYM(y,m),fs=ferSet(),A=activos();
@@ -1132,14 +1139,15 @@ function renderPue(R){renderAcc();
   <label>Franquero <select data-pf="fq" aria-label="Franquero">${optsPersonas(g.fq,esConductor,'— ninguno —')}</select></label>
   <label>Reserva <select data-pr="0" aria-label="Reserva">${optsPersonas(g.res?.[0],esConductor,'— ninguna —')}</select></label>
   <label>2ª reserva <select data-pr="1" aria-label="Segunda reserva">${optsPersonas(g.res?.[1],esConductor,'— ninguna —')}</select></label></div>`}).join('');
- $('pBr').innerHTML=puestos().map(g=>`<button aria-pressed="${brush==='@'+g.id}" data-b="@${esc(g.id)}"><span class="sw" style="background:light-dark(#eadcff,#2c2140)"></span>Cubre ${esc(g.nom.toLowerCase())}</button>`).join('');
+ $('pBr').innerHTML=puestos().map(g=>`<button aria-pressed="${brush==='@'+g.id}" data-b="@${esc(g.id)}"><span class="sw" style="background:light-dark(#eadcff,#2c2140)"></span>Cubre ${esc(g.nom.toLowerCase())}</button>`).join('')+(puestos().some(esGas)?`<button aria-pressed="${brush==='NSG'}" data-b="NSG" title="Feriado en que no se pide gasolero: no hace falta cubrirlo"><span class="sw" style="background:light-dark(#e6eaf2,#232b3b);box-shadow:inset 0 0 0 1px var(--mut)"></span>No se pide gasolero (feriado)</button>`:'');
  let h=headHTML(n,fs);const ya=new Set();
  for(const g of puestos()){const T=A.filter(c=>c.tur===g.id),by=R.cov.by[g.id]||{},ov=mes.cov?.[g.id]||{};
   h+=`<tr class="grp"><th class="nm" colspan="2">${esc(g.nom)}</th><td colspan="${n+3}" class="lbl">${esc(g.ini||'')} a ${esc(g.fin||'')} h</td></tr>`;
   for(const c of T)h+=filaP(c,R,n,fs,'titular');
   h+=`<tr class="cov"><th class="nm">Cubre</th><td></td>`;
   for(let d=1;d<=n;d++){const w=by[d];
-   if(w===undefined)h+=`<td class="kc" data-g="${esc(g.id)}" data-d="${d}" title="Tocá para elegir quién cubre"></td>`;
+   if(R.cov.ns?.[g.id]?.[d])h+=`<td class="kc ns" data-g="${esc(g.id)}" data-d="${d}" title="Feriado: no se pide gasolero. Con el marcador elegido, tocá para quitarlo">NS</td>`;
+   else if(w===undefined)h+=`<td class="kc" data-g="${esc(g.id)}" data-d="${d}" title="Tocá para elegir quién cubre"></td>`;
    else if(w===null)h+=`<td class="kc fal" data-g="${esc(g.id)}" data-d="${d}" title="El titular no está: tocá para elegir quién cubre">?</td>`;
    else h+=`<td class="kc ${ov[d]?'ovr':''}" data-g="${esc(g.id)}" data-d="${d}" title="${esc(ch[w]?.nom||w)}${ov[d]?' (elegido a mano)':''}">${esc(corto(w))}</td>`}
   h+='<td colspan="3"></td></tr>';
@@ -1458,7 +1466,7 @@ async function exportar(){
  const hd=['Leg','Nombre','Sector','Fijo'];for(let d=1;d<=n;d++)hd.push(`${DL[dow(d)]} ${d}`);hd.push('Francos','FDS','Faltan');
  for(const g of cfg.grupos.filter(g=>activos().some(c=>c.tur===g.id))){rows.push([g.nom.toUpperCase()+(g.puesto?` (${g.ini||''}-${g.fin||''})`:'')]);rows.push(hd);
   for(const c of activos().filter(c=>c.tur===g.id)){const r=[+c.leg||c.leg,c.nom,g.cor||g.id,FCORTO[c.fijo||'']];for(let d=1;d<=n;d++)r.push(codXls(cod(c,d)));const k=R.cond[c.leg];r.push(k.fr,k.fds,k.falt);rows.push(r)}
-  if(g.puesto){const r=['','CUBRE','',''];for(let d=1;d<=n;d++){const w=R.cov.by[g.id]?.[d];r.push(w===undefined?'':w===null?'SIN CUBRIR':ch[w]?.nom||w)}rows.push(r)}
+  if(g.puesto){const r=['','CUBRE','',''];for(let d=1;d<=n;d++){const w=R.cov.by[g.id]?.[d];r.push(R.cov.ns?.[g.id]?.[d]?'NO SE PIDE':w===undefined?'':w===null?'SIN CUBRIR':ch[w]?.nom||w)}rows.push(r)}
   else for(const[l,f]of[['SERVICIOS','s'],['DISPONIBLES','pres'],['FRANCOS DADOS','fr'],['SALDO (negativo = extras)','sal']]){const r=['',l,'',''];for(let d=1;d<=n;d++)r.push(R.dias[g.id][d][f]);rows.push(r)}
   rows.push([])}
  rows.push(['Referencias: F franco · FP franco pedido · FT trabajó su franco (100 %) · CTL/GAS cubre control o gasolero · C214/UTA curso · DEL delegado · V vacaciones · LO licencia · E enfermo · A permiso · AU ausente · 1 trabaja']);
@@ -1744,8 +1752,9 @@ $('dpOk').onclick=()=>{const{leg,d}=pCell;$('dlgP').close();toast(guardarPedido(
 (()=>{let fr=null,fd=null;const lim=()=>{fr?.classList.remove('hl');document.querySelectorAll('.g .hl,.g td.chl').forEach(x=>x.classList.remove('hl','chl'));fr=fd=null};
  document.addEventListener('mouseover',e=>{const td=e.target.closest('table.g td.k');if(!td){if(fr)lim();return}const tr=td.parentElement,d=td.dataset.d,t=td.closest('table');if(tr===fr&&d===fd)return;lim();fr=tr;fd=d;tr.classList.add('hl');t.querySelector(`thead th[data-d="${d}"]`)?.classList.add('hl');t.querySelectorAll(`td.k[data-d="${d}"]`).forEach(x=>x.classList.add('chl'))})})();
 document.addEventListener('pointerdown',e=>{if(e.button!==0)return;const td=e.target.closest('table.g td.k');
+ if(td&&brush==='NSG'){e.preventDefault();ponerCur(td);const c=ch[td.dataset.l],g=c&&grp(c.tur);if(esGas(g))toggleNS(g.id,+td.dataset.d);else toast('Tocá la fila del titular del gasolero o la fila "Cubre" del gasolero');return}
  if(td){e.preventDefault();finPintar();ponerCur(td);if(!brush){toast('No hay marcador elegido: elegí uno arriba, con una letra o con clic derecho');return}sucio('mes');if(['FP','K214','KUTA'].includes(brush))return unico(td);snap();painting=true;ultima=td.dataset.l+':'+td.dataset.d;touched=false;paint(td,false);render();return}
- const kc=e.target.closest('table.g td.kc[data-g]');if(kc){e.preventDefault();cicloCob(kc.dataset.g,+kc.dataset.d)}});
+ const kc=e.target.closest('table.g td.kc[data-g]');if(kc){e.preventDefault();if(brush==='NSG')toggleNS(kc.dataset.g,+kc.dataset.d);else cicloCob(kc.dataset.g,+kc.dataset.d)}});
 let ultima='',curC=null,porTeclado=false;
 function celdaCur(){if(!curC)return null;const t=$(curC.t);return t&&!t.closest('.view').hidden?t.querySelector(`td.k[data-l="${CSS.escape(curC.l)}"][data-d="${curC.d}"]`):null}
 function marcarCur(){document.querySelectorAll('td.cur').forEach(x=>x.classList.remove('cur'));const td=celdaCur();if(!td)return;td.classList.add('cur');if(porTeclado){td.scrollIntoView({block:'nearest',inline:'nearest'});porTeclado=false}}
