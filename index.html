@@ -628,8 +628,9 @@ body.foco #mkInd{z-index:48}
 #mkMenu .mkund:disabled{opacity:.45;cursor:default;color:var(--mut)}
 
 .kpi.kpp{overflow:visible;z-index:20;cursor:help}
-.kpi.kpp .kpop{position:absolute;left:-1px;top:calc(100% + 6px);width:max(100%,330px);max-height:min(360px,60vh);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px #0007;padding:8px;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .12s,transform .12s,visibility 0s .12s;cursor:default}
-.kpi.kpp:hover .kpop,.kpi.kpp:focus-within .kpop{opacity:1;visibility:visible;transform:none;transition:opacity .12s,transform .12s}
+.kpi.kpp .kpop{position:absolute;left:-1px;top:calc(100% + 6px);width:min(max(100%,330px),calc(100vw - 24px));max-height:min(360px,60vh);overflow:auto;background:var(--card);border:1px solid var(--line);border-radius:12px;box-shadow:0 14px 36px #0007;padding:8px;opacity:0;visibility:hidden;transform:translateY(-4px);transition:opacity .12s,transform .12s,visibility 0s .12s;cursor:default}
+.kpi.kpp .kpop{display:none}
+.kpi.kpp:hover .kpop,.kpi.kpp:focus-within .kpop{display:block;opacity:1;visibility:visible;transform:none;transition:opacity .12s,transform .12s}
 .kpi.kpp .kpop::before{content:"";position:absolute;left:0;right:0;top:-8px;height:8px}
 .kpop .kph{font-size:12px;font-weight:800;color:var(--mut);padding:2px 6px 6px}
 .kpop ul{list-style:none;margin:0;padding:0;display:grid;gap:2px}
