@@ -620,6 +620,12 @@ body.foco{overflow:hidden}
 body.foco #subir,body.foco #mesFlot,body.foco #irPlan{display:none!important}
 body.foco #mkInd{z-index:48}
 @media print{#irPlan,#salPlan{display:none!important}}
+
+#mkMenu .mkt{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:4px}
+#mkMenu .mkt .mkh{padding:2px 4px}
+#mkMenu .mkund{flex:none;font-weight:700;color:var(--pri);border-color:color-mix(in srgb,var(--pri) 45%,var(--line))}
+#mkMenu .mkund kbd{font:inherit;font-size:11px;color:var(--mut);font-weight:600;margin-left:2px}
+#mkMenu .mkund:disabled{opacity:.45;cursor:default;color:var(--mut)}
 </style>
 <div id="prt"></div>
 <div id="toast" role="status"></div>
@@ -1659,9 +1665,10 @@ function mkCerrar(){mk.hidden=true;mk._td=null}
 function mkAbrir(x,y,td){const br=vistaBr();if(!br)return;mk._td=td;mk._t=Date.now();
  const bs=[...br.querySelectorAll('button[data-b]')];const item=b=>{const c=b.cloneNode(true);c.removeAttribute('aria-pressed');c.className='mki'+(b.dataset.b===brush?' on':'');c.setAttribute('role','menuitem');return c.outerHTML};
  const rec=RECI.filter(r=>r!==brush&&bs.some(b=>b.dataset.b===r)).slice(0,4).map(r=>bs.find(b=>b.dataset.b===r));
- mk.innerHTML=(td?`<div class="mkh">${esc(ch[td.dataset.l]?.nom||'')} · ${diaTxt(+td.dataset.d)}</div>`:'<div class="mkh">Elegí el marcador</div>')+(rec.length?`<div class="mks">Últimos usados</div><div class="mkg">${rec.map(item).join('')}</div><div class="mks">Todos</div>`:'')+`<div class="mkg">${bs.map(item).join('')}</div>`;
+ const und=`<button type="button" class="mki mkund" data-undo="1" role="menuitem"${hist.length?'':' disabled'} title="Deshacer el último cambio (Ctrl+Z)"><span aria-hidden="true">↶</span> Deshacer<kbd>Ctrl+Z</kbd></button>`;
+ mk.innerHTML=`<div class="mkt">`+(td?`<div class="mkh">${esc(ch[td.dataset.l]?.nom||'')} · ${diaTxt(+td.dataset.d)}</div>`:'<div class="mkh">Elegí el marcador</div>')+und+`</div>`+(rec.length?`<div class="mks">Últimos usados</div><div class="mkg">${rec.map(item).join('')}</div><div class="mks">Todos</div>`:'')+`<div class="mkg">${bs.map(item).join('')}</div>`;
  mk.hidden=false;const r=mk.getBoundingClientRect();mk.style.left=Math.max(8,Math.min(x,innerWidth-r.width-8))+'px';mk.style.top=Math.max(8,Math.min(y,innerHeight-r.height-8))+'px';mk.querySelector('.mki')?.focus()}
-mk.addEventListener('click',e=>{const b=e.target.closest('[data-b]');if(!b)return;const td=mk._td,code=b.dataset.b;mkCerrar();setBrush(code);
+mk.addEventListener('click',e=>{const u=e.target.closest('[data-undo]');if(u){if(u.disabled)return;mkCerrar();undo();return}const b=e.target.closest('[data-b]');if(!b)return;const td=mk._td,code=b.dataset.b;mkCerrar();setBrush(code);
  if(!td||!document.body.contains(td)){toast(`Marcador: ${nomB(code)}`);return}
  if(code==='V'){abrirVac(td,td.dataset.l,+td.dataset.d);return}ponerCur(td);sucio('mes');if(['FP','K214','KUTA'].includes(code))return unico(td);snap();touched=false;paint(td,false);if(touched)saveMes();else hist.pop();render()});
 document.addEventListener('contextmenu',e=>{const td=e.target.closest('table.g td.k');if(!td)return;e.preventDefault();finPintar();mkAbrir(e.clientX,e.clientY,td)});
